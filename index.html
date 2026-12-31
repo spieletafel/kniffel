@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Kniffel-Zähler</title>
+  <meta name="description" content="Punkte zählen für Kniffel nach der Spielanleitung, für 1 bis 6 Spieler.">
+  <meta name="theme-color" content="#9a3412">
+  <meta name="color-scheme" content="light dark">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Kniffel">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Zum Inhalt springen</a>
+
+  <main id="main">
+    <!-- ───────── Startseite ───────── -->
+    <section id="screen-start" class="screen" aria-labelledby="start-title" hidden>
+      <header class="intro">
+        <img src="icons/icon.svg" alt="" width="56" height="56">
+        <div>
+          <h1 id="start-title" tabindex="-1">Kniffel-Zähler</h1>
+          <p>Punkte zählen nach der Spielanleitung, für 1 bis 6 Spieler.</p>
+        </div>
+      </header>
+
+      <section id="resume-card" class="card resume" aria-label="Laufendes Spiel" hidden>
+        <p id="resume-text"></p>
+        <button id="resume-btn" type="button" class="btn primary big">Zurück zum laufenden Spiel</button>
+      </section>
+
+      <form id="setup-form" class="card" novalidate>
+        <fieldset class="field">
+          <legend>Anzahl Spieler</legend>
+          <div class="segmented">
+            <input type="radio" name="count" id="count-1" value="1" class="sr-only"><label for="count-1">1</label>
+            <input type="radio" name="count" id="count-2" value="2" class="sr-only" checked><label for="count-2">2</label>
+            <input type="radio" name="count" id="count-3" value="3" class="sr-only"><label for="count-3">3</label>
+            <input type="radio" name="count" id="count-4" value="4" class="sr-only"><label for="count-4">4</label>
+            <input type="radio" name="count" id="count-5" value="5" class="sr-only"><label for="count-5">5</label>
+            <input type="radio" name="count" id="count-6" value="6" class="sr-only"><label for="count-6">6</label>
+          </div>
+          <p class="hint">13 Runden. Auch allein spielbar. Die Reihenfolge der Namen ist die Zugreihenfolge.</p>
+        </fieldset>
+
+        <fieldset class="field">
+          <legend>Namen (optional)</legend>
+          <p class="hint">Höchstens 20 Zeichen. Ohne Namen heißen die Spieler „Spieler 1“ bis „Spieler 6“.</p>
+          <div class="names">
+            <div class="name-field">
+              <label for="name-1">Name Spieler 1</label>
+              <input id="name-1" class="text-input" type="text" maxlength="20" autocomplete="off" placeholder="Spieler 1">
+            </div>
+            <div class="name-field">
+              <label for="name-2">Name Spieler 2</label>
+              <input id="name-2" class="text-input" type="text" maxlength="20" autocomplete="off" placeholder="Spieler 2">
+            </div>
+            <div class="name-field">
+              <label for="name-3">Name Spieler 3</label>
+              <input id="name-3" class="text-input" type="text" maxlength="20" autocomplete="off" placeholder="Spieler 3">
+            </div>
+            <div class="name-field">
+              <label for="name-4">Name Spieler 4</label>
+              <input id="name-4" class="text-input" type="text" maxlength="20" autocomplete="off" placeholder="Spieler 4">
+            </div>
+            <div class="name-field">
+              <label for="name-5">Name Spieler 5</label>
+              <input id="name-5" class="text-input" type="text" maxlength="20" autocomplete="off" placeholder="Spieler 5">
+            </div>
+            <div class="name-field">
+              <label for="name-6">Name Spieler 6</label>
+              <input id="name-6" class="text-input" type="text" maxlength="20" autocomplete="off" placeholder="Spieler 6">
+            </div>
+          </div>
+        </fieldset>
+
+        <p class="rule-note">Regeln: Oberer Bonus ab 63 Punkten (+35). Kniffel-Bonus (+100) mit Joker-Regel.</p>
+        <button type="submit" class="btn primary big">Spiel starten</button>
+      </form>
+    </section>
+
+    <!-- ───────── Spielansicht ───────── -->
+    <section id="screen-game" class="screen" aria-label="Spielansicht" hidden>
+      <div class="game-top">
+        <div class="game-head">
+          <h1 id="game-title" tabindex="-1">Kniffel</h1>
+          <div class="head-actions">
+            <button id="undo-btn" type="button" class="btn small">Letzte Aktion ↶</button>
+            <button type="button" class="btn small js-new-game">Neues Spiel</button>
+          </div>
+        </div>
+        <ul id="standing" class="standing" aria-label="Stand"></ul>
+      </div>
+
+      <div class="game-layout">
+        <div class="game-main">
+          <div class="table-wrap">
+            <table id="scoreboard"></table>
+          </div>
+
+          <section id="action" class="card action" aria-labelledby="action-title">
+            <h2 id="action-title" tabindex="-1">Runde 1 von 13</h2>
+            <form id="turn-form" novalidate>
+              <fieldset class="field">
+                <legend>Würfel</legend>
+                <div id="dice" class="dice"></div>
+                <p class="hint">Die fünf Augenzahlen wählen. Daraus berechnet die App die Punkte jedes Feldes.</p>
+              </fieldset>
+
+              <fieldset class="field">
+                <legend>Feld</legend>
+                <div id="category-list" class="categories"></div>
+              </fieldset>
+
+              <p id="turn-summary" class="summary" aria-live="polite"></p>
+              <button id="submit-btn" type="submit" class="btn primary big" disabled>Eintragen</button>
+            </form>
+          </section>
+
+          <section id="finished" class="card final" aria-labelledby="finished-title" hidden>
+            <h2 id="finished-title" tabindex="-1">Endstand</h2>
+            <p id="winner" class="winner"></p>
+            <ol id="ranking" class="ranking"></ol>
+            <div class="final-actions">
+              <button id="rematch-btn" type="button" class="btn primary">Rückspiel</button>
+              <button type="button" class="btn js-new-game">Neues Spiel</button>
+            </div>
+          </section>
+        </div>
+
+        <details id="steps-details" class="card steps-wrap">
+          <summary>Rechenschritte</summary>
+          <ul id="steps" class="steps"></ul>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="confirm-dialog" aria-labelledby="confirm-title">
+    <form method="dialog">
+      <h2 id="confirm-title"></h2>
+      <p id="confirm-text"></p>
+      <menu>
+        <button type="submit" value="cancel" class="btn">Abbrechen</button>
+        <button id="confirm-ok" type="submit" value="ok" class="btn primary">OK</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <p id="toast" class="toast" role="status" aria-live="polite"></p>
+</body>
+</html>

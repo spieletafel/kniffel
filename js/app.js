@@ -85,6 +85,7 @@ const els = {
   diceMatrix: $('#dice-matrix'),
   diceClear: $('#dice-clear'),
   entryCancel: $('#entry-cancel'),
+  entryStrike: $('#entry-strike'),
   entryOk: $('#entry-ok'),
   dialog: $('#confirm-dialog'),
   dialogTitle: $('#confirm-title'),
@@ -497,8 +498,8 @@ function refreshEntry() {
   if (locked) {
     const names = allowedCategories(game, roll).map(categoryLabel).join(', ');
     problem = `Gesperrt durch die Joker-Regel. Erlaubt sind: ${names}.`;
-  } else if (text !== '' && roll !== null && Number(text) !== option.points) {
-    problem = `Mit diesen Würfeln ergibt ${label} ${option.points} Punkte.`;
+  } else if (text !== '' && roll !== null && Number(text) !== option.points && Number(text) !== 0) {
+    problem = `Mit diesen Würfeln ergibt ${label} ${option.points} Punkte. Gestrichen wird mit 0.`;
   } else if (text !== '' && !possible.includes(Number(text))) {
     problem = `${label} kann nicht ${text} Punkte haben. Möglich sind: ${possible.join(', ')}.`;
   }
@@ -506,6 +507,8 @@ function refreshEntry() {
   els.entryHint.classList.toggle('is-error', problem !== null);
   if (problem !== null) {
     els.entryHint.textContent = problem;
+  } else if (roll !== null && text !== '' && Number(text) === 0 && option.points !== 0) {
+    els.entryHint.textContent = 'Gestrichen: 0 Punkte. Die Würfel zählen nicht.';
   } else if (entry.touched) {
     els.entryHint.textContent = roll === null ? 'Direkteingabe ohne Würfel. Die Joker-Regel wird nicht geprüft.' : 'Direkteingabe.';
   } else if (roll !== null) {
@@ -522,6 +525,7 @@ function refreshEntry() {
   if (info.joker || !yahtzeeFilled50) els.entryBonus.checked = false;
 
   els.entryOk.disabled = !(problem === null && /^\d{1,2}$/.test(text));
+  els.entryStrike.disabled = locked;
 }
 
 function submitEntry(event) {
@@ -579,6 +583,12 @@ function bindEntry() {
 
   els.entryForm.addEventListener('submit', submitEntry);
   els.entryCancel.addEventListener('click', () => els.entryDialog.close());
+  els.entryStrike.addEventListener('click', () => {
+    if (!entry || els.entryStrike.disabled) return;
+    entry.touched = true;
+    els.entryPoints.value = '0';
+    els.entryForm.requestSubmit();
+  });
   els.entryDialog.addEventListener('close', () => {
     const trigger = entry?.trigger;
     entry = null;

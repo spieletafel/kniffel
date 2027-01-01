@@ -292,11 +292,34 @@ test('Direkteingabe ohne Würfel trägt die eingegebenen Punkte ein und ist als 
   assert.deepEqual(game.events[0], { player: 0, category: 'chance', dice: null, points: 17, bonus: 0, manual: true });
 });
 
-test('Mit Würfeln steht immer der berechnete Wert, Abweichungen werden abgelehnt', () => {
-  const ok = scoreEntry(createGame(names(1)), { category: 'threes', dice: [3, 3, 1, 2, 6], points: 6 });
+test('Mit Würfeln steht der berechnete Wert oder Streichen (0), andere Werte werden abgelehnt', () => {
+  const dice = [3, 3, 1, 2, 6];
+  const ok = scoreEntry(createGame(names(1)), { category: 'threes', dice, points: 6 });
   assert.equal(ok.events[0].manual, false);
   assert.equal(ok.events[0].points, 6);
-  assert.throws(() => scoreEntry(createGame(names(1)), { category: 'threes', dice: [3, 3, 1, 2, 6], points: 0 }), /ergibt „Dreier“ 6 Punkte, nicht 0/);
+  assert.throws(() => scoreEntry(createGame(names(1)), { category: 'threes', dice, points: 3 }), /ergibt „Dreier“ 6 Punkte/);
+  const struck = scoreEntry(createGame(names(1)), { category: 'threes', dice, points: 0 });
+  assert.deepEqual(
+    { points: struck.events[0].points, manual: struck.events[0].manual, dice: struck.events[0].dice },
+    { points: 0, manual: true, dice },
+  );
+});
+
+test('Streichen mit Würfeln: 0 Punkte, Joker-Sperre und Kniffel-Bonus gelten weiter', () => {
+  const game = playAll(createGame(names(1)), [[[5, 5, 5, 5, 5], 'yahtzee']]);
+  const kniffel = [5, 5, 5, 5, 5];
+  assert.throws(() => scoreEntry(game, { category: 'chance', dice: kniffel, points: 0 }), /gesperrt/);
+  const struck = scoreEntry(game, { category: 'fives', dice: kniffel, points: 0 });
+  const event = struck.events[1];
+  assert.deepEqual({ points: event.points, bonus: event.bonus, manual: event.manual }, { points: 0, bonus: 100, manual: true });
+  assert.deepEqual(restoreGame(serialize(struck)), struck);
+});
+
+test('Streichen-Eintrag mit Würfeln bleibt beim Neuladen erhalten und wird als Streichung erklärt', () => {
+  const game = scoreEntry(createGame(names(1)), { category: 'sixes', dice: [6, 6, 1, 2, 3], points: 0 });
+  assert.equal(game.events[0].manual, true);
+  assert.deepEqual(restoreGame(serialize(game)), game);
+  assert.equal(calculationSteps(game)[0].calc, 'Gestrichen: 0 Punkte');
 });
 
 test('Punkte außerhalb des möglichen Bereichs werden abgelehnt', () => {
@@ -326,6 +349,13 @@ test('Für jedes Feld sind genau die möglichen Werte erlaubt', () => {
       }
     }
   }
+});
+
+test('Jedes Feld kann mit 0 gestrichen werden, auch Chance', () => {
+  const game = createGame(names(1));
+  assert.equal(possiblePoints('chance')[0], 0);
+  assert.equal(scoreEntry(game, { category: 'chance', points: 0 }).events[0].points, 0);
+  assert.equal(scoreEntry(game, { category: 'chance', dice: [1, 1, 1, 1, 1], points: 0 }).events[0].manual, true);
 });
 
 test('Mögliche Werte je Feld', () => {

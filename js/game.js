@@ -174,7 +174,7 @@ export function jokerPoints(key, dice) {
 
 let possibleCache = null;
 
-/* Alle Punktwerte, die ein Feld mit irgendeinem Wurf annehmen kann, aufsteigend.
+/* Alle Punktwerte, die ein Feld annehmen kann, aufsteigend: die Werte aus allen Würfen plus 0 (Streichen).
  * Beispiel Dreier: 0, 3, 6, 9, 12, 15. Damit lassen sich unmögliche Werte wie 14 ausschließen. */
 export function possiblePoints(key) {
   if (!BY_KEY.has(key)) throw new RangeError('Dieses Feld gibt es nicht.');
@@ -190,6 +190,8 @@ export function possiblePoints(key) {
                 possibleCache.get(category.key).add(naturalPoints(category.key, roll));
               }
             }
+    /* Jedes Feld darf mit 0 gestrichen werden, auch Chance (mindestens 5 Punkte mit Würfeln). */
+    for (const category of CATEGORIES) possibleCache.get(category.key).add(0);
   }
   return [...possibleCache.get(key)].sort((x, y) => x - y);
 }
@@ -342,8 +344,8 @@ export function scoreEntry(game, { category, dice = null, points, bonus = false 
     value = computed;
   } else {
     if (!Number.isInteger(points)) throw new RangeError('Bitte eine ganze Zahl eingeben.');
-    if (computed !== null && points !== computed) {
-      throw new RangeError(`Mit diesen Würfeln ergibt „${label}“ ${computed} Punkte, nicht ${points}.`);
+    if (computed !== null && points !== computed && points !== 0) {
+      throw new RangeError(`Mit diesen Würfeln ergibt „${label}“ ${computed} Punkte. Gestrichen wird mit 0.`);
     }
     const possible = possiblePoints(category);
     if (!possible.includes(points)) {
@@ -351,8 +353,9 @@ export function scoreEntry(game, { category, dice = null, points, bonus = false 
     }
     value = points;
   }
-  /* Ohne Würfel ist jeder mögliche Wert eine Direkteingabe. Mit Würfeln steht immer der berechnete Wert. */
-  const manual = roll === null;
+  /* Ohne Würfel ist jeder mögliche Wert eine Direkteingabe. Mit Würfeln steht der berechnete Wert
+   * oder 0 (Streichen): dann ist der Eintrag manuell. */
+  const manual = roll === null || value !== computed;
 
   let bonusValue = 0;
   if (joker) {
@@ -403,6 +406,7 @@ export function rankings(game) {
 function explain(event) {
   const category = BY_KEY.get(event.category);
   const { dice, points } = event;
+  if (event.manual && points === 0 && event.dice) return 'Gestrichen: 0 Punkte';
   if (event.manual) return `Direkteingabe: ${points} Punkte`;
   if (event.bonus > 0 && JOKER_VALUES[category.key] !== undefined) return `Joker-Wert ${points}`;
   if (category.face) return `${faceCounts(dice)[category.face]} × ${category.face} = ${points}`;

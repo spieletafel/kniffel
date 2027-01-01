@@ -46,9 +46,9 @@ Der Bonus von 100 kommt in jedem Fall dazu, egal in welches Feld der Kniffel geh
 
 ## Eintragen: Würfel oder Direkteingabe
 
-- **Mit Würfeln:** Die fünf Augen werden in der Matrix gewählt. Die App berechnet die Punkte und wendet die Joker-Regel an. Die Punkte sind dann fest, ein abweichender Wert wird abgelehnt.
+- **Mit Würfeln:** Die fünf Augen werden in der Matrix gewählt. Die App berechnet die Punkte und wendet die Joker-Regel an. Eingetragen wird der berechnete Wert oder **Streichen** (0 Punkte).
 - **Direkteingabe ohne Würfel:** Die Punkte lassen sich oben im Dialog per Zahlenblock eintippen, zum Beispiel wenn die Würfel schon weg sind oder bei einer Hausregel.
-- **Nur mögliche Werte:** Eingetragen werden kann nur, was das Feld mit irgendeinem Wurf erreichen kann. Dreier ist also 0, 3, 6, 9, 12 oder 15, Full House 0 oder 25, Kniffel 0 oder 50. Andere Werte weist der Dialog mit einem Hinweis und der Liste der möglichen Werte ab.
+- **Nur mögliche Werte:** Eingetragen werden kann nur, was das Feld mit irgendeinem Wurf erreichen kann. Dreier ist also 0, 3, 6, 9, 12 oder 15, Full House 0 oder 25, Kniffel 0 oder 50. Andere Werte weist der Dialog mit einem Hinweis und der Liste der möglichen Werte ab. Gestrichen wird mit 0, das ist für jedes Feld erlaubt, auch für Chance.
 - **Ohne Würfel** gilt keine Joker-Regel. Den Kniffel-Bonus setzt man dann mit dem Schalter „Kniffel-Bonus +100“. Er erscheint nur, wenn das Kniffel-Feld 50 Punkte hat.
 
 ## Gleichstand

@@ -807,6 +807,31 @@ dialog::backdrop {
   .game-layout {
     grid-template-columns: minmax(0, 1fr) 340px;
     align-items: start;
+    transition: grid-template-columns 0.2s ease;
+  }
+
+  /* Zugeklappt: Rechenschritte werden zu einem schmalen Streifen, der Spielblock bekommt den Platz. */
+  .game-layout.steps-collapsed {
+    grid-template-columns: minmax(0, 1fr) 44px;
+  }
+
+  .game-layout.steps-collapsed .steps-wrap {
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .game-layout.steps-collapsed .steps-wrap > summary {
+    width: 44px;
+    min-height: 120px;
+    padding: 12px 0;
+    justify-content: center;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    list-style: none;
+  }
+
+  .game-layout.steps-collapsed .steps-wrap > summary::-webkit-details-marker {
+    display: none;
   }
 
   .steps-wrap {

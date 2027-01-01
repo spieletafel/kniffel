@@ -172,6 +172,28 @@ export function jokerPoints(key, dice) {
   return JOKER_VALUES[key] ?? naturalPoints(key, dice);
 }
 
+let possibleCache = null;
+
+/* Alle Punktwerte, die ein Feld mit irgendeinem Wurf annehmen kann, aufsteigend.
+ * Beispiel Dreier: 0, 3, 6, 9, 12, 15. Damit lassen sich unmögliche Werte wie 14 ausschließen. */
+export function possiblePoints(key) {
+  if (!BY_KEY.has(key)) throw new RangeError('Dieses Feld gibt es nicht.');
+  if (possibleCache === null) {
+    possibleCache = new Map(CATEGORIES.map((category) => [category.key, new Set()]));
+    for (let a = 1; a <= 6; a += 1)
+      for (let b = 1; b <= 6; b += 1)
+        for (let c = 1; c <= 6; c += 1)
+          for (let d = 1; d <= 6; d += 1)
+            for (let e = 1; e <= 6; e += 1) {
+              const roll = [a, b, c, d, e];
+              for (const category of CATEGORIES) {
+                possibleCache.get(category.key).add(naturalPoints(category.key, roll));
+              }
+            }
+  }
+  return [...possibleCache.get(key)].sort((x, y) => x - y);
+}
+
 /* Höchstmöglicher Wert eines Feldes. Grenze für die Direkteingabe. */
 export function maxPoints(key) {
   const category = BY_KEY.get(key);
@@ -313,18 +335,24 @@ export function scoreEntry(game, { category, dice = null, points, bonus = false 
   }
 
   const computed = roll === null ? null : joker ? jokerPoints(category, roll) : naturalPoints(category, roll);
+  const label = categoryLabel(category);
   let value;
   if (points === undefined || points === null) {
     if (computed === null) throw new RangeError('Bitte Punkte eingeben oder alle fünf Würfel wählen.');
     value = computed;
   } else {
-    const max = maxPoints(category);
-    if (!Number.isInteger(points) || points < 0 || points > max) {
-      throw new RangeError(`Punkte für „${categoryLabel(category)}“ liegen zwischen 0 und ${max}.`);
+    if (!Number.isInteger(points)) throw new RangeError('Bitte eine ganze Zahl eingeben.');
+    if (computed !== null && points !== computed) {
+      throw new RangeError(`Mit diesen Würfeln ergibt „${label}“ ${computed} Punkte, nicht ${points}.`);
+    }
+    const possible = possiblePoints(category);
+    if (!possible.includes(points)) {
+      throw new RangeError(`„${label}“ kann nicht ${points} Punkte haben. Möglich sind: ${possible.join(', ')}.`);
     }
     value = points;
   }
-  const manual = value !== computed;
+  /* Ohne Würfel ist jeder mögliche Wert eine Direkteingabe. Mit Würfeln steht immer der berechnete Wert. */
+  const manual = roll === null;
 
   let bonusValue = 0;
   if (joker) {

@@ -46,9 +46,9 @@ Der Bonus von 100 kommt in jedem Fall dazu, egal in welches Feld der Kniffel geh
 
 ## Eintragen: Würfel oder Direkteingabe
 
-- **Mit Würfeln:** Die fünf Augen werden in der Matrix gewählt. Die App berechnet die Punkte und wendet die Joker-Regel an.
-- **Direkteingabe:** Die Punkte lassen sich oben im Dialog per Zahlenblock eintippen, zum Beispiel wenn die Würfel schon weg sind oder bei einer Hausregel. Höchstens zwei Stellen und höchstens der Höchstwert des Feldes (Einser 5, Sechser 30, Kniffel 50, Große Straße 40 und so weiter).
-- **Abweichung:** Weicht der eingetippte Wert von den Würfeln ab, wird der Eintrag als Direkteingabe gespeichert.
+- **Mit Würfeln:** Die fünf Augen werden in der Matrix gewählt. Die App berechnet die Punkte und wendet die Joker-Regel an. Die Punkte sind dann fest, ein abweichender Wert wird abgelehnt.
+- **Direkteingabe ohne Würfel:** Die Punkte lassen sich oben im Dialog per Zahlenblock eintippen, zum Beispiel wenn die Würfel schon weg sind oder bei einer Hausregel.
+- **Nur mögliche Werte:** Eingetragen werden kann nur, was das Feld mit irgendeinem Wurf erreichen kann. Dreier ist also 0, 3, 6, 9, 12 oder 15, Full House 0 oder 25, Kniffel 0 oder 50. Andere Werte weist der Dialog mit einem Hinweis und der Liste der möglichen Werte ab.
 - **Ohne Würfel** gilt keine Joker-Regel. Den Kniffel-Bonus setzt man dann mit dem Schalter „Kniffel-Bonus +100“. Er erscheint nur, wenn das Kniffel-Feld 50 Punkte hat.
 
 ## Gleichstand
@@ -62,4 +62,4 @@ Nach 13 Runden je Spieler steht der Endstand: Oberer Teil, Bonus, Unterer Teil, 
 ## Bekannte Grenzen dieser Umsetzung
 
 - **Nur der letzte Zug lässt sich zurücknehmen.** Ältere Einträge kann man nicht einzeln korrigieren. Wer früher falsch eingetragen hat, muss den Stand mit „Letzte Aktion“ bis zu der Stelle zurücknehmen oder neu beginnen.
-- **Direkteingabe ohne Würfel prüft keine Joker-Regel.** Sie ist bewusst frei. Der Kniffel-Bonus und die Sperre der Felder hängen dann an der eigenen Eingabe.
+- **Direkteingabe ohne Würfel prüft keine Joker-Regel.** Der Kniffel-Bonus und die Sperre der Felder hängen dann an der eigenen Eingabe. Nur die Möglichkeit des Wertes wird geprüft.

@@ -19,7 +19,7 @@ import {
   calculationSteps,
   categoryLabel,
   createGame,
-  maxPoints,
+  possiblePoints,
   rankings,
   rematch,
   restoreGame,
@@ -490,10 +490,22 @@ function refreshEntry() {
     els.entryPoints.value = roll !== null && option.allowed ? String(option.points) : '';
   }
 
-  els.entryHint.classList.toggle('is-error', locked);
+  const text = els.entryPoints.value;
+  const label = categoryLabel(entry.category);
+  const possible = possiblePoints(entry.category);
+  let problem = null;
   if (locked) {
     const names = allowedCategories(game, roll).map(categoryLabel).join(', ');
-    els.entryHint.textContent = `Gesperrt durch die Joker-Regel. Erlaubt sind: ${names}.`;
+    problem = `Gesperrt durch die Joker-Regel. Erlaubt sind: ${names}.`;
+  } else if (text !== '' && roll !== null && Number(text) !== option.points) {
+    problem = `Mit diesen Würfeln ergibt ${label} ${option.points} Punkte.`;
+  } else if (text !== '' && !possible.includes(Number(text))) {
+    problem = `${label} kann nicht ${text} Punkte haben. Möglich sind: ${possible.join(', ')}.`;
+  }
+
+  els.entryHint.classList.toggle('is-error', problem !== null);
+  if (problem !== null) {
+    els.entryHint.textContent = problem;
   } else if (entry.touched) {
     els.entryHint.textContent = roll === null ? 'Direkteingabe ohne Würfel. Die Joker-Regel wird nicht geprüft.' : 'Direkteingabe.';
   } else if (roll !== null) {
@@ -509,12 +521,7 @@ function refreshEntry() {
   els.bonusAuto.textContent = info.joker ? `Kniffel-Bonus +${YAHTZEE_BONUS} durch die Würfel.` : '';
   if (info.joker || !yahtzeeFilled50) els.entryBonus.checked = false;
 
-  const text = els.entryPoints.value;
-  let valid;
-  if (locked) valid = false;
-  else if (entry.touched || roll === null) valid = /^\d{1,2}$/.test(text) && Number(text) <= maxPoints(entry.category);
-  else valid = true;
-  els.entryOk.disabled = !valid;
+  els.entryOk.disabled = !(problem === null && /^\d{1,2}$/.test(text));
 }
 
 function submitEntry(event) {

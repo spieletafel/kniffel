@@ -254,6 +254,11 @@ function bindStart() {
 
 /* ───────── Spielblock: Rendering ───────── */
 
+/* Zugeklappte Rechenschritte werden auf breiten Bildschirmen zu einem schmalen Streifen. */
+function syncStepsWidth() {
+  els.stepsDetails.closest('.game-layout')?.classList.toggle('steps-collapsed', !els.stepsDetails.open);
+}
+
 function renderGame() {
   const state = analyze(game);
   const roll = completeRoll();
@@ -689,8 +694,11 @@ function init() {
 
   const wide = window.matchMedia('(min-width: 960px)');
   els.stepsDetails.open = wide.matches;
+  syncStepsWidth();
+  els.stepsDetails.addEventListener('toggle', syncStepsWidth);
   wide.addEventListener('change', (event) => {
     els.stepsDetails.open = event.matches;
+    syncStepsWidth();
   });
 
   syncNameFields();

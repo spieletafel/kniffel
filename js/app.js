@@ -1,6 +1,10 @@
-/* Oberfläche: Startseite, Spielansicht und Endstand. Die Logik liegt in game.js.
- * Der Bildschirm wird bei jeder Änderung aus dem Spielzustand neu gezeichnet. Der DOM hält keinen eigenen Zustand,
- * nur die Werte der Würfel- und Feldauswahl im Aktionsbereich. */
+/* Oberfläche: Startseite, Spielblock und Eintrag-Dialog. Die Logik liegt in game.js.
+ *
+ * Der Spielblock ist die einzige Ansicht im Spiel. Ein Klick auf ein freies Feld des Spielers am Zug
+ * öffnet den Eintrag-Dialog: oben das Punktefeld (Direkteingabe per Zahlenblock), darunter die Würfel-Matrix
+ * (5 Würfel × 6 Augen). Der Wurf bleibt für den Zug erhalten, bis eingetragen oder gelöscht wird. Auf breiten
+ * Bildschirmen zeigt die erste Spalte unter jedem Feldnamen die möglichen Punkte dieses Wurfs.
+ * Der Bildschirm wird bei jeder Änderung aus dem Spielzustand neu gezeichnet. */
 
 import {
   CATEGORIES,
@@ -8,20 +12,26 @@ import {
   ROUNDS,
   UPPER_BONUS,
   UPPER_BONUS_FROM,
+  YAHTZEE,
+  YAHTZEE_BONUS,
+  allowedCategories,
   analyze,
   calculationSteps,
+  categoryLabel,
   createGame,
+  maxPoints,
   rankings,
   rematch,
   restoreGame,
+  scoreEntry,
   scoreOptions,
-  scoreTurn,
   serialize,
   undoLast,
 } from './game.js';
 
 const STORAGE_KEY = 'kniffel-zaehler:v1';
 const TOAST_MS = 2400;
+const FACES = [1, 2, 3, 4, 5, 6];
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -51,15 +61,10 @@ const els = {
   resumeText: $('#resume-text'),
   resumeBtn: $('#resume-btn'),
   undo: $('#undo-btn'),
-  standing: $('#standing'),
+  turnStatus: $('#turn-status'),
+  rollText: $('#roll-text'),
+  rollClear: $('#roll-clear'),
   scoreboard: $('#scoreboard'),
-  action: $('#action'),
-  actionTitle: $('#action-title'),
-  turnForm: $('#turn-form'),
-  dice: $('#dice'),
-  categories: $('#category-list'),
-  summary: $('#turn-summary'),
-  submit: $('#submit-btn'),
   finished: $('#finished'),
   finishedTitle: $('#finished-title'),
   winner: $('#winner'),
@@ -67,6 +72,20 @@ const els = {
   rematch: $('#rematch-btn'),
   stepsDetails: $('#steps-details'),
   steps: $('#steps'),
+  entryDialog: $('#entry-dialog'),
+  entryForm: $('#entry-form'),
+  entryTitle: $('#entry-title'),
+  entryContext: $('#entry-context'),
+  entryPoints: $('#entry-points'),
+  entryHint: $('#entry-hint'),
+  bonusRow: $('#bonus-row'),
+  bonusCheckLabel: $('#bonus-check-label'),
+  entryBonus: $('#entry-bonus'),
+  bonusAuto: $('#bonus-auto'),
+  diceMatrix: $('#dice-matrix'),
+  diceClear: $('#dice-clear'),
+  entryCancel: $('#entry-cancel'),
+  entryOk: $('#entry-ok'),
   dialog: $('#confirm-dialog'),
   dialogTitle: $('#confirm-title'),
   dialogText: $('#confirm-text'),
@@ -75,8 +94,19 @@ const els = {
 };
 
 let game = null;
+let turnRoll = emptyRoll(); // Augen je Würfel, null = noch nicht gewählt
+let entry = null; // { category, touched, trigger } solange der Eintrag-Dialog offen ist
 let pendingOk = null;
 let toastTimer = 0;
+
+function emptyRoll() {
+  return Array.from({ length: DICE_COUNT }, () => null);
+}
+
+/* Die fünf Augen, oder null solange nicht alle gewählt sind. */
+function completeRoll() {
+  return turnRoll.every((value) => value !== null) ? [...turnRoll] : null;
+}
 
 /* ───────── Speichern ───────── */
 
@@ -109,7 +139,7 @@ function clearSaved() {
   }
 }
 
-/* ───────── Meldungen und Dialog ───────── */
+/* ───────── Meldungen und Bestätigung ───────── */
 
 function toast(message) {
   els.toast.textContent = message;
@@ -193,8 +223,8 @@ function startGame(names) {
   }
   const begin = () => {
     game = next;
+    turnRoll = emptyRoll();
     saveGame();
-    resetTurnForm();
     showGame();
   };
   if (game && !analyze(game).finished) {
@@ -221,111 +251,140 @@ function bindStart() {
   els.resumeBtn.addEventListener('click', showGame);
 }
 
-/* ───────── Spielansicht: Rendering ───────── */
+/* ───────── Spielblock: Rendering ───────── */
 
 function renderGame() {
   const state = analyze(game);
-  renderStanding(state);
-  renderScoreboard(state);
-  renderSteps();
+  const roll = completeRoll();
+  const info = scoreOptions(game, roll);
+
   els.undo.disabled = game.events.length === 0;
-  els.action.hidden = state.finished;
+  els.turnStatus.textContent = state.finished
+    ? 'Spiel beendet'
+    : `Runde ${state.round} von ${ROUNDS} · ${state.players[state.current].name} ist am Zug`;
+  renderRoll(roll, info, state);
   els.finished.hidden = !state.finished;
+  if (state.finished) renderFinished(state);
+  renderScoreboard(state, info, roll);
+  renderSteps();
+}
+
+function renderRoll(roll, info, state) {
+  const any = turnRoll.some((value) => value !== null);
+  els.rollClear.hidden = !any || state.finished;
   if (state.finished) {
-    renderFinished(state);
+    els.rollText.textContent = '';
+    return;
+  }
+  if (!any) {
+    els.rollText.textContent = 'Noch kein Wurf. Ein freies Feld antippen, dann Würfel wählen oder Punkte eintippen.';
+    return;
+  }
+  const shown = turnRoll.map((value) => value ?? '–').join('  ');
+  if (roll === null) {
+    els.rollText.textContent = `Wurf: ${shown} (noch nicht vollständig)`;
   } else {
-    els.actionTitle.textContent = `Runde ${state.round} von ${ROUNDS} · ${state.players[state.current].name} ist am Zug`;
-    refreshTurnForm();
+    els.rollText.textContent = `Wurf: ${shown}${info.joker ? ' · Kniffel: Joker-Regel aktiv' : ''}`;
   }
 }
 
-function renderStanding(state) {
-  els.standing.replaceChildren(
-    ...state.players.map((player) => {
-      const current = player.index === state.current;
-      return el(
-        'li',
-        {
-          className: `seat seat-${player.index + 1}${current ? ' is-current' : ''}`,
-          'aria-current': current ? 'true' : undefined,
-        },
-        [
-          el('span', { className: 'seat-name', text: player.name }),
-          el('span', { className: 'seat-total', text: String(player.total) }),
-          current ? el('span', { className: 'seat-turn', text: 'am Zug' }) : null,
-        ],
-      );
-    }),
-  );
-}
-
-function renderScoreboard(state) {
-  const seatClass = (player) =>
-    `seat seat-${player.index + 1}${player.index === state.current ? ' is-current' : ''}`;
+function renderScoreboard(state, info, roll) {
+  const finished = state.finished;
+  const current = finished ? -1 : state.current;
+  const options = new Map(info.options.map((option) => [option.key, option]));
 
   const head = el('thead', {}, [
     el('tr', {}, [
       el('th', { scope: 'col', className: 'row-head', text: 'Feld' }),
       ...state.players.map((player) =>
-        el('th', { scope: 'col', className: seatClass(player) }, [
+        el('th', { scope: 'col', className: `seat seat-${player.index + 1}${player.index === current ? ' is-current' : ''}` }, [
           el('span', { className: 'seat-name', text: player.name }),
-          el('span', { className: 'seat-pos', text: `Zug ${player.index + 1}` }),
+          el('span', { className: 'seat-pos', text: player.index === current ? 'am Zug' : `Zug ${player.index + 1}` }),
         ]),
       ),
     ]),
   ]);
 
   const rows = [];
-  /* Eine Zeile je Feld. `value` liefert den Text, null heißt: noch frei. */
-  const addRow = (label, value, className = '') => {
-    rows.push(
-      el('tr', { className }, [
-        el('th', { scope: 'row', text: label }),
-        ...state.players.map((player) => {
-          const text = value(player);
-          const cls = [
-            player.index === state.current ? 'is-current' : '',
-            text === null ? 'is-empty' : '',
-          ]
-            .filter(Boolean)
-            .join(' ');
-          return el('td', { className: cls, text: text ?? '–' });
-        }),
+
+  /* Zeile mit Feldname. Auf breiten Bildschirmen steht darunter die mögliche Punktzahl des Wurfs. */
+  const fieldRow = (category) => {
+    const option = options.get(category.key);
+    const preview = roll !== null && option && !option.filled;
+    return el('tr', {}, [
+      el('th', { scope: 'row' }, [
+        el('span', { className: 'field-name', text: category.label }),
+        preview
+          ? el('span', {
+              className: `preview${option.allowed ? '' : ' is-locked'}`,
+              text: option.allowed ? `${option.points} Punkte` : 'gesperrt',
+            })
+          : null,
       ]),
-    );
+      ...state.players.map((player) => categoryCell(player, category, current, options)),
+    ]);
   };
 
+  /* Zeile mit Summe oder Bonus, in allen Spalten gleich aufgebaut. */
+  const sumRow = (label, value) =>
+    el('tr', { className: 'row-sum' }, [
+      el('th', { scope: 'row', text: label }),
+      ...state.players.map((player) =>
+        el('td', { className: player.index === current ? 'is-current' : '', text: value(player) }),
+      ),
+    ]);
+
   for (const category of CATEGORIES) {
-    addRow(category.label, (player) =>
-      player.cells.has(category.key) ? String(player.cells.get(category.key)) : null,
-    );
+    rows.push(fieldRow(category));
     if (category.key === 'sixes') {
-      addRow('Summe oben', (player) => String(player.upper), 'row-sum');
-      addRow(
-        `Bonus ab ${UPPER_BONUS_FROM}`,
-        (player) => (player.upperBonus ? `+${UPPER_BONUS}` : `${player.upper} / ${UPPER_BONUS_FROM}`),
-        'row-sum',
+      rows.push(sumRow('Summe oben', (player) => String(player.upper)));
+      rows.push(
+        sumRow(`Bonus ab ${UPPER_BONUS_FROM}`, (player) =>
+          player.upperBonus ? `+${UPPER_BONUS}` : `${player.upper} / ${UPPER_BONUS_FROM}`,
+        ),
       );
     }
     if (category.key === 'chance') {
-      addRow('Summe unten', (player) => String(player.lower), 'row-sum');
-      addRow('Kniffel-Bonus', (player) => (player.yahtzeeBonus ? `+${player.yahtzeeBonus}` : '0'), 'row-sum');
+      rows.push(sumRow('Summe unten', (player) => String(player.lower)));
+      rows.push(sumRow('Kniffel-Bonus', (player) => (player.yahtzeeBonus ? `+${player.yahtzeeBonus}` : '0')));
     }
   }
   rows.push(
     el('tr', { className: 'row-total' }, [
       el('th', { scope: 'row', text: 'Gesamt' }),
       ...state.players.map((player) =>
-        el('td', { className: player.index === state.current ? 'is-current' : '', text: String(player.total) }),
+        el('td', { className: player.index === current ? 'is-current' : '', text: String(player.total) }),
       ),
     ]),
   );
 
   els.scoreboard.replaceChildren(
-    el('caption', { text: 'Punktetabelle: Felder und Summen je Spieler' }),
+    el('caption', { text: 'Spielblock: Felder und Summen je Spieler' }),
     head,
     el('tbody', {}, rows),
   );
+}
+
+/* Zelle eines Feldes für einen Spieler: Punkt, freie Zelle des Spielers am Zug (tippbar) oder leer. */
+function categoryCell(player, category, current, options) {
+  const classes = player.index === current ? 'is-current' : '';
+  if (player.cells.has(category.key)) {
+    return el('td', { className: `${classes} is-filled`.trim(), text: String(player.cells.get(category.key)) });
+  }
+  if (player.index === current) {
+    const option = options.get(category.key);
+    const locked = option !== undefined && !option.allowed;
+    return el('td', { className: classes }, [
+      el('button', {
+        type: 'button',
+        className: `cell-btn${locked ? ' is-locked' : ''}`,
+        'data-category': category.key,
+        'aria-label': `${category.label} für ${player.name} eintragen`,
+        text: '–',
+      }),
+    ]);
+  }
+  return el('td', { className: `is-empty ${classes}`.trim(), text: '–' });
 }
 
 function formatChange(change) {
@@ -349,19 +408,19 @@ function renderSteps() {
 
 function renderFinished(state) {
   const ranks = rankings(game);
-  const winners = ranks.filter((entry) => entry.rank === 1).map((entry) => entry.name);
+  const winners = ranks.filter((entryRank) => entryRank.rank === 1).map((entryRank) => entryRank.name);
   els.winner.textContent =
     winners.length > 1 ? `Gleichstand an der Spitze: ${winners.join(', ')}` : `Gewinner: ${winners[0]}`;
 
   els.ranking.replaceChildren(
-    ...ranks.map((entry) => {
-      const player = state.players[entry.index];
+    ...ranks.map((entryRank) => {
+      const player = state.players[entryRank.index];
       const bonus = player.upperBonus ? ` + ${UPPER_BONUS} Bonus` : '';
       const kniffel = player.yahtzeeBonus ? ` · Kniffel-Bonus ${player.yahtzeeBonus}` : '';
-      return el('li', { className: `seat seat-${entry.index + 1}` }, [
-        el('span', { className: 'rank', text: `${entry.rank}.` }),
-        el('span', { className: 'seat-name', text: entry.name }),
-        el('span', { className: 'seat-total', text: String(entry.total) }),
+      return el('li', { className: `seat seat-${entryRank.index + 1}` }, [
+        el('span', { className: 'rank', text: `${entryRank.rank}.` }),
+        el('span', { className: 'seat-name', text: entryRank.name }),
+        el('span', { className: 'seat-total', text: String(entryRank.total) }),
         el('span', {
           className: 'rank-detail',
           text: `Oben ${player.upper}${bonus} · Unten ${player.lower}${kniffel}`,
@@ -371,97 +430,156 @@ function renderFinished(state) {
   );
 }
 
-/* ───────── Aktionsbereich: Würfel, Feld, Eintragen ───────── */
+/* ───────── Eintrag-Dialog ───────── */
 
-function buildDice() {
-  els.dice.replaceChildren(
-    ...Array.from({ length: DICE_COUNT }, (_, index) =>
-      el('select', { className: 'die', id: `die-${index + 1}`, 'aria-label': `Würfel ${index + 1}` }, [
-        el('option', { value: '', text: '–' }),
-        ...[1, 2, 3, 4, 5, 6].map((face) => el('option', { value: String(face), text: String(face) })),
-      ]),
-    ),
+/* Fünf Zeilen mit je sechs Augen-Knöpfen. Gebaut einmal, danach nur noch nachgezogen. */
+function buildDiceMatrix() {
+  els.diceMatrix.replaceChildren(
+    ...Array.from({ length: DICE_COUNT }, (_, index) => {
+      const row = index + 1;
+      return el('div', { className: 'die-row', role: 'radiogroup', 'aria-labelledby': `die-label-${row}` }, [
+        el('span', { className: 'die-label', id: `die-label-${row}` }, [el('span', { className: 'sr-only', text: 'Würfel ' }), String(row)]),
+        ...FACES.map((face) =>
+          el('span', { className: 'face' }, [
+            el('input', { type: 'radio', name: `die-${row}`, id: `die-${row}-${face}`, value: String(face), className: 'sr-only' }),
+            el('label', { for: `die-${row}-${face}`, text: String(face) }),
+          ]),
+        ),
+      ]);
+    }),
   );
 }
 
-/* Die fünf Augenzahlen, oder null solange nicht alle gewählt sind. */
-function currentDice() {
-  const values = [...els.dice.querySelectorAll('select')].map((select) => Number(select.value));
-  return values.every((value) => Number.isInteger(value) && value >= 1 && value <= 6) ? values : null;
+/* Setzt die Auswahl der Matrix auf den Wurf. */
+function syncDiceInputs() {
+  turnRoll.forEach((value, index) => {
+    for (const face of FACES) {
+      const input = document.getElementById(`die-${index + 1}-${face}`);
+      if (input) input.checked = value === face;
+    }
+  });
 }
 
-function pickedCategory() {
-  return els.turnForm.querySelector('input[name="category"]:checked')?.value ?? null;
+function openEntry(category, trigger) {
+  if (!game || analyze(game).finished) return;
+  const state = analyze(game);
+  const player = state.players[state.current];
+  if (player.cells.has(category)) return;
+
+  entry = { category, touched: false, trigger };
+  els.entryTitle.textContent = categoryLabel(category);
+  els.entryContext.textContent = `${player.name} · Runde ${state.round} von ${ROUNDS}`;
+  els.entryPoints.value = '';
+  syncDiceInputs();
+  refreshEntry();
+  els.entryDialog.showModal();
+  // Nicht auf das Punktefeld: so öffnet sich auf dem Handy nicht sofort der Zahlenblock.
+  els.entryTitle.focus({ preventScroll: true });
 }
 
-/* Baut die Feldliste neu, nach den Würfeln. Gesperrte Felder bleiben sichtbar, aber nicht wählbar. */
-function refreshTurnForm() {
-  const dice = currentDice();
-  const info = scoreOptions(game, dice);
-  const previous = pickedCategory();
+/* Hält Punktefeld, Hinweis, Bonus und Knopf im Dialog passend zum Wurf. */
+function refreshEntry() {
+  if (!entry || !game) return;
+  const state = analyze(game);
+  const roll = completeRoll();
+  const info = scoreOptions(game, roll);
+  const option = info.options.find((candidate) => candidate.key === entry.category);
+  const locked = roll !== null && !option.allowed;
 
-  els.categories.replaceChildren(
-    ...info.options
-      .filter((option) => !option.filled)
-      .map((option) => {
-        const id = `cat-${option.key}`;
-        return el('label', { className: `cat${option.allowed ? '' : ' is-locked'}`, for: id }, [
-          el('input', {
-            type: 'radio',
-            name: 'category',
-            id,
-            value: option.key,
-            checked: option.allowed && option.key === previous,
-            disabled: !option.allowed,
-          }),
-          el('span', { className: 'cat-name', text: option.label }),
-          el('span', { className: 'cat-pts', text: dice === null ? '' : `${option.points} Punkte` }),
-          option.allowed ? null : el('span', { className: 'cat-note', text: 'gesperrt durch die Joker-Regel' }),
-        ]);
-      }),
-  );
-  updateSummary();
-}
-
-/* Nur Zusammenfassung und Knopf. Die Feldliste bleibt unberührt, damit der Fokus nicht springt. */
-function updateSummary() {
-  const dice = currentDice();
-  const picked = pickedCategory();
-  let text;
-  let ready = false;
-  if (dice === null) {
-    text = 'Zuerst alle fünf Würfel wählen, danach das Feld.';
-  } else if (picked === null) {
-    text = 'Jetzt das Feld wählen, in das eingetragen wird.';
-  } else {
-    const info = scoreOptions(game, dice);
-    const option = info.options.find((entry) => entry.key === picked);
-    text = `${option.label}: ${option.points} Punkte${info.bonus ? ` + ${info.bonus} Kniffel-Bonus` : ''}`;
-    ready = true;
+  if (!entry.touched) {
+    els.entryPoints.value = roll !== null && option.allowed ? String(option.points) : '';
   }
-  els.summary.textContent = text;
-  els.submit.disabled = !ready;
+
+  els.entryHint.classList.toggle('is-error', locked);
+  if (locked) {
+    const names = allowedCategories(game, roll).map(categoryLabel).join(', ');
+    els.entryHint.textContent = `Gesperrt durch die Joker-Regel. Erlaubt sind: ${names}.`;
+  } else if (entry.touched) {
+    els.entryHint.textContent = roll === null ? 'Direkteingabe ohne Würfel. Die Joker-Regel wird nicht geprüft.' : 'Direkteingabe.';
+  } else if (roll !== null) {
+    els.entryHint.textContent = `Aus den Würfeln berechnet: ${option.points} Punkte.`;
+  } else {
+    els.entryHint.textContent = 'Würfel wählen oder Punkte eintippen.';
+  }
+
+  const yahtzeeFilled50 = state.players[state.current].cells.get('yahtzee') === YAHTZEE;
+  els.bonusRow.hidden = !(info.joker || yahtzeeFilled50);
+  els.bonusCheckLabel.hidden = info.joker || !yahtzeeFilled50;
+  els.bonusAuto.hidden = !info.joker;
+  els.bonusAuto.textContent = info.joker ? `Kniffel-Bonus +${YAHTZEE_BONUS} durch die Würfel.` : '';
+  if (info.joker || !yahtzeeFilled50) els.entryBonus.checked = false;
+
+  const text = els.entryPoints.value;
+  let valid;
+  if (locked) valid = false;
+  else if (entry.touched || roll === null) valid = /^\d{1,2}$/.test(text) && Number(text) <= maxPoints(entry.category);
+  else valid = true;
+  els.entryOk.disabled = !valid;
 }
 
-function resetTurnForm() {
-  els.turnForm.reset();
-}
-
-function submitTurn(event) {
+function submitEntry(event) {
   event.preventDefault();
+  if (!entry || !game) return;
+  const roll = completeRoll();
+  const text = els.entryPoints.value;
+  const points = entry.touched || roll === null ? (text === '' ? undefined : Number(text)) : undefined;
+  const bonus = !els.bonusCheckLabel.hidden && els.entryBonus.checked;
   try {
-    game = scoreTurn(game, { dice: currentDice(), category: pickedCategory() });
+    game = scoreEntry(game, { category: entry.category, dice: roll, points, bonus });
   } catch (error) {
-    showError(error);
+    if (error instanceof RangeError) {
+      els.entryHint.textContent = error.message;
+      els.entryHint.classList.add('is-error');
+    } else {
+      showError(error);
+    }
     return;
   }
   saveGame();
-  resetTurnForm();
+  turnRoll = emptyRoll();
+  entry = null;
+  els.entryDialog.close();
   renderGame();
-  (analyze(game).finished ? els.finishedTitle : els.actionTitle).focus({ preventScroll: true });
+  (analyze(game).finished ? els.finishedTitle : els.gameTitle).focus({ preventScroll: true });
 }
 
-/* ───────── Spielansicht: Knöpfe ───────── */
+function bindEntry() {
+  buildDiceMatrix();
+
+  els.diceMatrix.addEventListener('change', (event) => {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement) || input.type !== 'radio') return;
+    const row = Number(input.name.replace('die-', '')) - 1;
+    turnRoll[row] = Number(input.value);
+    if (entry) entry.touched = false; // Würfel ersetzen eine Direkteingabe.
+    refreshEntry();
+    renderGame();
+  });
+
+  els.diceClear.addEventListener('click', () => {
+    turnRoll = emptyRoll();
+    if (entry) entry.touched = false;
+    syncDiceInputs();
+    refreshEntry();
+    renderGame();
+  });
+
+  els.entryPoints.addEventListener('input', () => {
+    els.entryPoints.value = els.entryPoints.value.replace(/\D/g, '').slice(0, 2);
+    if (entry) entry.touched = true;
+    refreshEntry();
+  });
+
+  els.entryForm.addEventListener('submit', submitEntry);
+  els.entryCancel.addEventListener('click', () => els.entryDialog.close());
+  els.entryDialog.addEventListener('close', () => {
+    const trigger = entry?.trigger;
+    entry = null;
+    if (trigger && trigger.isConnected) trigger.focus({ preventScroll: true });
+  });
+}
+
+/* ───────── Spielblock: Knöpfe ───────── */
 
 function askUndo() {
   if (!game || game.events.length === 0) return;
@@ -478,8 +596,8 @@ function askUndo() {
         showError(error);
         return;
       }
+      turnRoll = emptyRoll();
       saveGame();
-      resetTurnForm();
       renderGame();
       toast('Letzte Aktion zurückgenommen.');
     },
@@ -489,8 +607,8 @@ function askUndo() {
 function askNewGame() {
   const reset = () => {
     game = null;
+    turnRoll = emptyRoll();
     clearSaved();
-    resetTurnForm();
     showStart();
   };
   if (game && !analyze(game).finished) {
@@ -509,6 +627,7 @@ function askNewGame() {
 function bindGame() {
   els.undo.addEventListener('click', askUndo);
   $$('.js-new-game').forEach((button) => button.addEventListener('click', askNewGame));
+
   els.rematch.addEventListener('click', () => {
     try {
       game = rematch(game);
@@ -516,14 +635,21 @@ function bindGame() {
       showError(error);
       return;
     }
+    turnRoll = emptyRoll();
     saveGame();
-    resetTurnForm();
     renderGame();
     els.gameTitle.focus({ preventScroll: true });
   });
-  els.dice.addEventListener('change', refreshTurnForm);
-  els.categories.addEventListener('change', updateSummary);
-  els.turnForm.addEventListener('submit', submitTurn);
+
+  els.scoreboard.addEventListener('click', (event) => {
+    const button = event.target.closest('.cell-btn');
+    if (button) openEntry(button.dataset.category, button);
+  });
+
+  els.rollClear.addEventListener('click', () => {
+    turnRoll = emptyRoll();
+    renderGame();
+  });
 }
 
 function bindDialog() {
@@ -538,10 +664,10 @@ function bindDialog() {
 /* ───────── Start ───────── */
 
 function init() {
-  buildDice();
   game = loadGame();
   bindStart();
   bindGame();
+  bindEntry();
   bindDialog();
 
   const wide = window.matchMedia('(min-width: 960px)');

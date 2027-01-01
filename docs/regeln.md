@@ -7,7 +7,7 @@ Die App zählt die Punkte nach der gebräuchlichen Standardwertung von Kniffel. 
 - **1 bis 6 Spieler**, auch allein spielbar. Die Grenze 6 ist ein üblicher Richtwert, kein technischer Zwang.
 - **13 Runden.** Jeder Spieler trägt in jeder Runde genau ein Feld ein. Gespielt wird im Uhrzeigersinn, also in der Reihenfolge der Namen.
 - **Kein Ziel.** Das Spiel endet nach 13 Runden. Eine Zielauswahl gibt es deshalb nicht.
-- **Ein Zug**: fünf Augenzahlen wählen, ein offenes Feld wählen, eintragen. Die Punkte berechnet die App aus den Würfeln.
+- **Ein Zug**: Ein freies Feld des Spielers am Zug antippen. Im Dialog die Würfel wählen oder die Punkte direkt eintippen. Der Wurf bleibt für den Zug erhalten, bis eingetragen oder gelöscht wird.
 
 ## Die 13 Felder
 
@@ -44,6 +44,13 @@ Der Bonus von 100 kommt in jedem Fall dazu, egal in welches Feld der Kniffel geh
 
 **Offener Punkt:** Diese Joker-Regel ist die verbreitete Standardvariante. Einzelne Ausgaben und Hausregeln weichen davon ab, zum Beispiel bei der Frage, ob Joker-Werte auch im Oberen Teil gelten. Die App folgt der Standardvariante. Abweichende Hausregeln lassen sich nur durch Anpassung von `js/game.js` abbilden.
 
+## Eintragen: Würfel oder Direkteingabe
+
+- **Mit Würfeln:** Die fünf Augen werden in der Matrix gewählt. Die App berechnet die Punkte und wendet die Joker-Regel an.
+- **Direkteingabe:** Die Punkte lassen sich oben im Dialog per Zahlenblock eintippen, zum Beispiel wenn die Würfel schon weg sind oder bei einer Hausregel. Höchstens zwei Stellen und höchstens der Höchstwert des Feldes (Einser 5, Sechser 30, Kniffel 50, Große Straße 40 und so weiter).
+- **Abweichung:** Weicht der eingetippte Wert von den Würfeln ab, wird der Eintrag als Direkteingabe gespeichert.
+- **Ohne Würfel** gilt keine Joker-Regel. Den Kniffel-Bonus setzt man dann mit dem Schalter „Kniffel-Bonus +100“. Er erscheint nur, wenn das Kniffel-Feld 50 Punkte hat.
+
 ## Gleichstand
 
 Bei gleichem Endstand teilen sich die Spieler den Platz. Zwei Gewinner auf Platz 1 werden als **Gleichstand an der Spitze** angezeigt. Es gibt kein Stechen.
@@ -55,4 +62,4 @@ Nach 13 Runden je Spieler steht der Endstand: Oberer Teil, Bonus, Unterer Teil, 
 ## Bekannte Grenzen dieser Umsetzung
 
 - **Nur der letzte Zug lässt sich zurücknehmen.** Ältere Einträge kann man nicht einzeln korrigieren. Wer früher falsch eingetragen hat, muss den Stand mit „Letzte Aktion“ bis zu der Stelle zurücknehmen oder neu beginnen.
-- **Würfel sind Pflicht.** Die Punkte und die Joker-Regel brauchen die fünf Augenzahlen. Man kann keine Punkte ohne Würfel eintragen.
+- **Direkteingabe ohne Würfel prüft keine Joker-Regel.** Sie ist bewusst frei. Der Kniffel-Bonus und die Sperre der Felder hängen dann an der eigenen Eingabe.

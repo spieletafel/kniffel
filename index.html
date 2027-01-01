@@ -86,53 +86,37 @@
       </form>
     </section>
 
-    <!-- ───────── Spielansicht ───────── -->
-    <section id="screen-game" class="screen" aria-label="Spielansicht" hidden>
-      <div class="game-top">
-        <div class="game-head">
-          <h1 id="game-title" tabindex="-1">Kniffel</h1>
-          <div class="head-actions">
-            <button id="undo-btn" type="button" class="btn small">Letzte Aktion ↶</button>
-            <button type="button" class="btn small js-new-game">Neues Spiel</button>
-          </div>
+    <!-- ───────── Spielblock ───────── -->
+    <section id="screen-game" class="screen" aria-label="Spielblock" hidden>
+      <div class="game-head">
+        <h1 id="game-title" tabindex="-1">Kniffel</h1>
+        <div class="head-actions">
+          <button id="undo-btn" type="button" class="btn small">Letzte Aktion ↶</button>
+          <button type="button" class="btn small js-new-game">Neues Spiel</button>
         </div>
-        <ul id="standing" class="standing" aria-label="Stand"></ul>
+      </div>
+
+      <section id="finished" class="card final" aria-labelledby="finished-title" hidden>
+        <h2 id="finished-title" tabindex="-1">Endstand</h2>
+        <p id="winner" class="winner"></p>
+        <ol id="ranking" class="ranking"></ol>
+        <div class="final-actions">
+          <button id="rematch-btn" type="button" class="btn primary">Rückspiel</button>
+          <button type="button" class="btn js-new-game">Neues Spiel</button>
+        </div>
+      </section>
+
+      <div class="turn-bar card">
+        <p id="turn-status" class="turn-status" aria-live="polite"></p>
+        <div class="roll">
+          <p id="roll-text" class="roll-text"></p>
+          <button id="roll-clear" type="button" class="btn small" hidden>Wurf löschen</button>
+        </div>
       </div>
 
       <div class="game-layout">
-        <div class="game-main">
-          <div class="table-wrap">
-            <table id="scoreboard"></table>
-          </div>
-
-          <section id="action" class="card action" aria-labelledby="action-title">
-            <h2 id="action-title" tabindex="-1">Runde 1 von 13</h2>
-            <form id="turn-form" novalidate>
-              <fieldset class="field">
-                <legend>Würfel</legend>
-                <div id="dice" class="dice"></div>
-                <p class="hint">Die fünf Augenzahlen wählen. Daraus berechnet die App die Punkte jedes Feldes.</p>
-              </fieldset>
-
-              <fieldset class="field">
-                <legend>Feld</legend>
-                <div id="category-list" class="categories"></div>
-              </fieldset>
-
-              <p id="turn-summary" class="summary" aria-live="polite"></p>
-              <button id="submit-btn" type="submit" class="btn primary big" disabled>Eintragen</button>
-            </form>
-          </section>
-
-          <section id="finished" class="card final" aria-labelledby="finished-title" hidden>
-            <h2 id="finished-title" tabindex="-1">Endstand</h2>
-            <p id="winner" class="winner"></p>
-            <ol id="ranking" class="ranking"></ol>
-            <div class="final-actions">
-              <button id="rematch-btn" type="button" class="btn primary">Rückspiel</button>
-              <button type="button" class="btn js-new-game">Neues Spiel</button>
-            </div>
-          </section>
+        <div class="table-wrap">
+          <table id="scoreboard"></table>
         </div>
 
         <details id="steps-details" class="card steps-wrap">
@@ -142,6 +126,39 @@
       </div>
     </section>
   </main>
+
+  <!-- ───────── Eintragen: Punkte oben, Würfel-Matrix darunter ───────── -->
+  <dialog id="entry-dialog" aria-labelledby="entry-title">
+    <form id="entry-form" novalidate>
+      <h2 id="entry-title" tabindex="-1"></h2>
+      <p id="entry-context" class="hint"></p>
+
+      <div class="points-row">
+        <label for="entry-points">Punkte</label>
+        <input id="entry-points" class="points-input" type="text" inputmode="numeric" pattern="[0-9]*"
+          maxlength="2" autocomplete="off" aria-describedby="entry-hint">
+      </div>
+      <p id="entry-hint" class="hint entry-hint" aria-live="polite"></p>
+
+      <div id="bonus-row" class="bonus-row" hidden>
+        <label id="bonus-check-label" hidden>
+          <input id="entry-bonus" type="checkbox"> Kniffel-Bonus +100
+        </label>
+        <p id="bonus-auto" hidden></p>
+      </div>
+
+      <div class="matrix-head">
+        <p class="matrix-title">Würfel</p>
+        <button id="dice-clear" type="button" class="btn small">Würfel leeren</button>
+      </div>
+      <div id="dice-matrix" class="matrix" role="group" aria-label="Würfel und Augenzahl"></div>
+
+      <menu class="entry-actions">
+        <button id="entry-cancel" type="button" class="btn">Abbrechen</button>
+        <button id="entry-ok" type="submit" class="btn primary" disabled>Eintragen</button>
+      </menu>
+    </form>
+  </dialog>
 
   <dialog id="confirm-dialog" aria-labelledby="confirm-title">
     <form method="dialog">

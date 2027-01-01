@@ -89,9 +89,15 @@ export function restoreGame(text) {
     let game = createGame(data.players.map(String));
     for (const event of data.events) {
       if (!event || event.player !== analyze(game).current) return null;
-      game = scoreTurn(game, { dice: event.dice, category: event.category });
+      const manual = event.manual === true;
+      game = scoreEntry(game, {
+        category: event.category,
+        dice: event.dice ?? null,
+        points: manual ? event.points : undefined,
+        bonus: event.bonus > 0,
+      });
       const last = game.events[game.events.length - 1];
-      if (last.points !== event.points || last.bonus !== event.bonus) return null;
+      if (last.points !== event.points || last.bonus !== event.bonus || last.manual !== manual) return null;
     }
     return game;
   } catch {
@@ -164,6 +170,45 @@ export function naturalPoints(key, dice) {
 /* Punkte im Joker-Fall: Ein Kniffel gilt in jedem Unterfeld als Joker. */
 export function jokerPoints(key, dice) {
   return JOKER_VALUES[key] ?? naturalPoints(key, dice);
+}
+
+let possibleCache = null;
+
+/* Alle Punktwerte, die ein Feld mit irgendeinem Wurf annehmen kann, aufsteigend.
+ * Beispiel Dreier: 0, 3, 6, 9, 12, 15. Damit lassen sich unmögliche Werte wie 14 ausschließen. */
+export function possiblePoints(key) {
+  if (!BY_KEY.has(key)) throw new RangeError('Dieses Feld gibt es nicht.');
+  if (possibleCache === null) {
+    possibleCache = new Map(CATEGORIES.map((category) => [category.key, new Set()]));
+    for (let a = 1; a <= 6; a += 1)
+      for (let b = 1; b <= 6; b += 1)
+        for (let c = 1; c <= 6; c += 1)
+          for (let d = 1; d <= 6; d += 1)
+            for (let e = 1; e <= 6; e += 1) {
+              const roll = [a, b, c, d, e];
+              for (const category of CATEGORIES) {
+                possibleCache.get(category.key).add(naturalPoints(category.key, roll));
+              }
+            }
+  }
+  return [...possibleCache.get(key)].sort((x, y) => x - y);
+}
+
+/* Höchstmöglicher Wert eines Feldes. Grenze für die Direkteingabe. */
+export function maxPoints(key) {
+  const category = BY_KEY.get(key);
+  if (!category) throw new RangeError('Dieses Feld gibt es nicht.');
+  if (category.face) return 5 * category.face;
+  const limits = {
+    threeKind: 30,
+    fourKind: 30,
+    fullHouse: FULL_HOUSE,
+    smallStraight: SMALL_STRAIGHT,
+    largeStraight: LARGE_STRAIGHT,
+    yahtzee: YAHTZEE,
+    chance: 30,
+  };
+  return limits[key];
 }
 
 /* ───────── Auswertung ───────── */
@@ -264,11 +309,14 @@ export function scoreOptions(game, dice = null) {
 
 /* ───────── Aktionen ───────── */
 
-export function scoreTurn(game, { dice, category } = {}) {
+/* Trägt einen Zug ein. Zwei Wege:
+ * - Würfel: alle fünf Augen gewählt. Die Punkte berechnet die App, die Joker-Regel gilt.
+ * - Direkteingabe: Punkte frei eingetragen (`points`). Ohne Würfel gilt keine Joker-Regel.
+ *   Der Kniffel-Bonus wird dann mit `bonus` angegeben und ist nur möglich, wenn das Kniffel-Feld 50 hat.
+ * Mit Würfeln und abweichenden Punkten wird der Eintrag als `manual` markiert. */
+export function scoreEntry(game, { category, dice = null, points, bonus = false } = {}) {
   const state = analyze(game);
   if (state.finished) throw new RangeError('Das Spiel ist bereits beendet.');
-
-  const roll = checkDice(dice);
   if (!isCategory(category)) throw new RangeError('Bitte ein Feld wählen.');
 
   const player = state.players[state.current];
@@ -276,7 +324,8 @@ export function scoreTurn(game, { dice, category } = {}) {
     throw new RangeError(`„${categoryLabel(category)}“ ist bei ${player.name} schon eingetragen.`);
   }
 
-  const joker = isJokerRoll(player.cells, roll);
+  const roll = dice === null ? null : checkDice(dice);
+  const joker = roll !== null && isJokerRoll(player.cells, roll);
   const allowed = allowedCategories(game, roll);
   if (!allowed.includes(category)) {
     const names = allowed.map(categoryLabel).join(', ');
@@ -285,20 +334,48 @@ export function scoreTurn(game, { dice, category } = {}) {
     );
   }
 
-  const points = joker ? jokerPoints(category, roll) : naturalPoints(category, roll);
+  const computed = roll === null ? null : joker ? jokerPoints(category, roll) : naturalPoints(category, roll);
+  const label = categoryLabel(category);
+  let value;
+  if (points === undefined || points === null) {
+    if (computed === null) throw new RangeError('Bitte Punkte eingeben oder alle fünf Würfel wählen.');
+    value = computed;
+  } else {
+    if (!Number.isInteger(points)) throw new RangeError('Bitte eine ganze Zahl eingeben.');
+    if (computed !== null && points !== computed) {
+      throw new RangeError(`Mit diesen Würfeln ergibt „${label}“ ${computed} Punkte, nicht ${points}.`);
+    }
+    const possible = possiblePoints(category);
+    if (!possible.includes(points)) {
+      throw new RangeError(`„${label}“ kann nicht ${points} Punkte haben. Möglich sind: ${possible.join(', ')}.`);
+    }
+    value = points;
+  }
+  /* Ohne Würfel ist jeder mögliche Wert eine Direkteingabe. Mit Würfeln steht immer der berechnete Wert. */
+  const manual = roll === null;
+
+  let bonusValue = 0;
+  if (joker) {
+    bonusValue = YAHTZEE_BONUS;
+  } else if (bonus) {
+    if (player.cells.get('yahtzee') !== YAHTZEE) {
+      throw new RangeError('Der Kniffel-Bonus gibt es nur, wenn das Kniffel-Feld 50 Punkte hat.');
+    }
+    bonusValue = YAHTZEE_BONUS;
+  }
+
   return {
     players: [...game.players],
     events: [
       ...game.events,
-      {
-        player: state.current,
-        category,
-        dice: roll,
-        points,
-        bonus: joker ? YAHTZEE_BONUS : 0,
-      },
+      { player: state.current, category, dice: roll, points: value, bonus: bonusValue, manual },
     ],
   };
+}
+
+/* Würfelwahl mit berechneten Punkten (ohne Direkteingabe). */
+export function scoreTurn(game, { dice, category } = {}) {
+  return scoreEntry(game, { category, dice });
 }
 
 export function undoLast(game) {
@@ -326,6 +403,7 @@ export function rankings(game) {
 function explain(event) {
   const category = BY_KEY.get(event.category);
   const { dice, points } = event;
+  if (event.manual) return `Direkteingabe: ${points} Punkte`;
   if (event.bonus > 0 && JOKER_VALUES[category.key] !== undefined) return `Joker-Wert ${points}`;
   if (category.face) return `${faceCounts(dice)[category.face]} × ${category.face} = ${points}`;
 

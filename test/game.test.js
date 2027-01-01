@@ -273,3 +273,112 @@ test('Rückspiel: dieselben Namen, leeres Spiel', () => {
   assert.deepEqual(again.players, ['Anna', 'Ben']);
   assert.deepEqual(again.events, []);
 });
+
+/* ───────── Direkteingabe und Kniffel-Bonus per Schalter ───────── */
+
+import { maxPoints, possiblePoints, scoreEntry, CATEGORIES } from '../js/game.js';
+
+test('Maximalpunkte je Feld', () => {
+  assert.equal(maxPoints('sixes'), 30);
+  assert.equal(maxPoints('ones'), 5);
+  assert.equal(maxPoints('fullHouse'), 25);
+  assert.equal(maxPoints('largeStraight'), 40);
+  assert.equal(maxPoints('yahtzee'), 50);
+  assert.equal(maxPoints('chance'), 30);
+});
+
+test('Direkteingabe ohne Würfel trägt die eingegebenen Punkte ein und ist als manuell markiert', () => {
+  const game = scoreEntry(createGame(names(1)), { category: 'chance', points: 17 });
+  assert.deepEqual(game.events[0], { player: 0, category: 'chance', dice: null, points: 17, bonus: 0, manual: true });
+});
+
+test('Mit Würfeln steht immer der berechnete Wert, Abweichungen werden abgelehnt', () => {
+  const ok = scoreEntry(createGame(names(1)), { category: 'threes', dice: [3, 3, 1, 2, 6], points: 6 });
+  assert.equal(ok.events[0].manual, false);
+  assert.equal(ok.events[0].points, 6);
+  assert.throws(() => scoreEntry(createGame(names(1)), { category: 'threes', dice: [3, 3, 1, 2, 6], points: 0 }), /ergibt „Dreier“ 6 Punkte, nicht 0/);
+});
+
+test('Punkte außerhalb des möglichen Bereichs werden abgelehnt', () => {
+  const game = createGame(names(1));
+  assert.throws(() => scoreEntry(game, { category: 'yahtzee', points: 51 }), /kann nicht 51 Punkte haben/);
+  assert.throws(() => scoreEntry(game, { category: 'ones', points: -1 }), /kann nicht -1 Punkte haben/);
+  assert.throws(() => scoreEntry(game, { category: 'ones', points: 2.5 }), /ganze Zahl/);
+  assert.throws(() => scoreEntry(game, { category: 'ones' }), /Punkte eingeben/);
+});
+
+test('Dreier mit 14 Punkten ist unmöglich, 15 und 0 sind möglich', () => {
+  const game = createGame(names(1));
+  assert.throws(() => scoreEntry(game, { category: 'threes', points: 14 }), /Möglich sind: 0, 3, 6, 9, 12, 15/);
+  assert.equal(scoreEntry(game, { category: 'threes', points: 15 }).events[0].points, 15);
+  assert.equal(scoreEntry(game, { category: 'threes', points: 0 }).events[0].points, 0);
+});
+
+test('Für jedes Feld sind genau die möglichen Werte erlaubt', () => {
+  const game = createGame(names(1));
+  for (const { key } of CATEGORIES) {
+    const possible = new Set(possiblePoints(key));
+    for (let value = 0; value <= maxPoints(key); value += 1) {
+      if (possible.has(value)) {
+        assert.equal(scoreEntry(game, { category: key, points: value }).events[0].points, value, `${key} ${value}`);
+      } else {
+        assert.throws(() => scoreEntry(game, { category: key, points: value }), RangeError, `${key} ${value}`);
+      }
+    }
+  }
+});
+
+test('Mögliche Werte je Feld', () => {
+  assert.deepEqual(possiblePoints('threes'), [0, 3, 6, 9, 12, 15]);
+  assert.deepEqual(possiblePoints('fullHouse'), [0, 25]);
+  assert.deepEqual(possiblePoints('smallStraight'), [0, 30]);
+  assert.deepEqual(possiblePoints('largeStraight'), [0, 40]);
+  assert.deepEqual(possiblePoints('yahtzee'), [0, 50]);
+});
+
+test('Kniffel-Bonus per Schalter nur, wenn das Kniffel-Feld 50 Punkte hat', () => {
+  const game = createGame(names(1));
+  assert.throws(() => scoreEntry(game, { category: 'chance', points: 10, bonus: true }), /Kniffel-Feld 50/);
+  const withYahtzee = playAll(game, [[[3, 3, 3, 3, 3], 'yahtzee']]);
+  const bonus = scoreEntry(withYahtzee, { category: 'chance', points: 10, bonus: true });
+  assert.equal(bonus.events[1].bonus, 100);
+  assert.equal(analyze(bonus).players[0].total, 50 + 10 + 100);
+});
+
+test('Joker-Regel gilt auch bei Eingabe mit Würfeln', () => {
+  const game = playAll(createGame(names(1)), [
+    [[3, 3, 3, 3, 3], 'yahtzee'],
+    [[1, 1, 1, 2, 3], 'ones'],
+  ]);
+  // Dreier ist frei: ein Kniffel darf nur dort stehen.
+  assert.throws(() => scoreEntry(game, { category: 'chance', dice: [3, 3, 3, 3, 3] }), /gesperrt/);
+  const entered = scoreEntry(game, { category: 'threes', dice: [3, 3, 3, 3, 3] });
+  assert.deepEqual(
+    { points: entered.events[2].points, bonus: entered.events[2].bonus, manual: entered.events[2].manual },
+    { points: 15, bonus: 100, manual: false },
+  );
+});
+
+test('Gespeicherte Direkteingaben werden wiederhergestellt', () => {
+  const game = scoreEntry(playAll(createGame(['A', 'B']), [[[1, 1, 1, 2, 3], 'ones']]), {
+    category: 'chance',
+    points: 21,
+  });
+  const restored = restoreGame(serialize(game));
+  assert.deepEqual(restored, game);
+});
+
+test('Manipulierte Direkteingaben (Punkte über dem Höchstwert) werden verworfen', () => {
+  const game = scoreEntry(createGame(names(1)), { category: 'yahtzee', points: 0 });
+  const tampered = JSON.parse(serialize(game));
+  tampered.events[0].points = 99;
+  assert.equal(restoreGame(JSON.stringify(tampered)), null);
+});
+
+test('Ältere Einträge ohne Feld manual werden weiter gelesen', () => {
+  const legacy = JSON.stringify({
+    players: ['A'],
+    events: [{ player: 0, category: 'ones', dice: [1, 1, 1, 2, 3], points: 3, bonus: 0 }],
+  });
+  assert.equal(restoreGame(legacy).events[0].points, 3);
+});

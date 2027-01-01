@@ -7,17 +7,18 @@ Live-Version: <https://spieletafel.github.io/kniffel/> (siehe [Veröffentlichung
 ## Funktionen
 
 - **1 bis 6 Spieler**, optional mit Namen (max. 20 Zeichen). Die Reihenfolge der Namen ist die Zugreihenfolge
-- **13 Runden**, je Spieler ein Feld pro Zug. Die App rechnet die Punkte aus den fünf gewählten Augenzahlen
-- **Oberer Bonus** (63 Punkte oder mehr: +35) und **Kniffel-Bonus** (+100) mit der Joker-Regel
-- **Feldliste** mit Punkten je Zug. Gesperrte Felder bleiben sichtbar, sind aber nicht wählbar
-- **Punktetabelle** mit allen Feldern und Summen je Spieler, aktueller Spieler hervorgehoben
-- **Rechenschritte:** Jeder Zug steht mit Rechenweg, Veränderung und Zwischenstand. Auf großen Bildschirmen neben der Tabelle
+- **13 Runden**, je Spieler ein Feld pro Zug
+- **Der Spielblock ist die einzige Ansicht.** Ein Tipp auf ein freies Feld des Spielers am Zug öffnet den Eintrag-Dialog
+- **Eintrag-Dialog:** oben das Punktefeld für die Direkteingabe per Zahlenblock, darunter eine Matrix mit 5 Würfeln × 6 Augen. Aus den Würfeln berechnet die App die Punkte
+- **Mögliche Punkte des Wurfs:** Auf breiten Bildschirmen zeigt die erste Spalte unter jedem Feldnamen die Punkte des aktuellen Wurfs
+- **Oberer Bonus** (63 Punkte oder mehr: +35) und **Kniffel-Bonus** (+100) mit der Joker-Regel. Bei Direkteingabe ohne Würfel per Schalter
+- **Rechenschritte** (einklappbar): Jeder Zug mit Rechenweg, Veränderung und Zwischenstand
 - **Rückgängig:** die letzte Aktion lässt sich zurücknehmen
 - **Endstand** mit Rangliste, Aufschlüsselung je Spieler und Rückspiel
 - **Automatisches Speichern** im Browser, auch nach dem Neuladen
 - Hell und dunkel (folgt der Systemeinstellung)
 
-Die Bedienung findet im Aktionsbereich unter der Tabelle statt. Es gibt keine Popups für Würfel oder Feld. Nur das Bestätigen von Zurücknehmen und Neustart öffnet ein kleines Fenster.
+Der Wurf bleibt für den Zug erhalten, bis eingetragen oder mit „Wurf löschen“ entfernt wird. Nur das Bestätigen von Zurücknehmen und Neustart öffnet zusätzlich ein kleines Fenster.
 
 ## Regeln
 
@@ -64,7 +65,7 @@ Auf GitHub laufen die Tests bei jedem Push (`.github/workflows/test.yml`).
 
 | Datei | Zweck |
 | --- | --- |
-| `index.html` | Oberfläche: Startseite, Spielansicht, Endstand, Bestätigungsdialog |
+| `index.html` | Oberfläche: Startseite, Spielblock, Eintrag-Dialog, Bestätigung |
 | `css/style.css` | Layout, Farben, Responsive-Regeln, Dark Mode |
 | `js/game.js` | Spiellogik: Felder, Punkte, Bonus, Joker-Regel, Rangliste, Rechenschritte |
 | `js/app.js` | Verbindung von Oberfläche und Logik, Speichern im `localStorage` |

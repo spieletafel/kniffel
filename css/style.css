@@ -13,6 +13,7 @@
   --accent-ink: #ffffff;
   --focus: #1d4ed8;
   --warn: #8a1c1c;
+  --error: #8a1c1c;
   --current: #fbe9c4;
   --radius: 14px;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 4px 14px rgb(0 0 0 / 0.05);
@@ -37,6 +38,7 @@
     --accent: #c2410c;
     --focus: #93c5fd;
     --warn: #b91c1c;
+    --error: #fca5a5;
     --current: #3d3320;
     --shadow: none;
   }
@@ -78,13 +80,13 @@ h2 {
 }
 
 h1 {
-  font-size: 1.6rem;
+  font-size: 1.5rem;
   margin: 0;
 }
 
 h2 {
   font-size: 1.15rem;
-  margin: 0 0 12px;
+  margin: 0 0 8px;
 }
 
 p {
@@ -283,7 +285,7 @@ h2:focus {
   outline-offset: 2px;
 }
 
-/* ───────── Spieler-Sitze (Farbe plus Name und Zugreihenfolge) ───────── */
+/* ───────── Sitzfarben (Farbe plus Name und Zugreihenfolge) ───────── */
 
 .seat-1 { --seat: var(--seat-1); }
 .seat-2 { --seat: var(--seat-2); }
@@ -301,29 +303,21 @@ h2:focus {
   font-weight: 700;
 }
 
-.seat-total {
-  font-size: 1.25rem;
-  font-variant-numeric: tabular-nums;
-}
+/* ───────── Spielkopf ───────── */
 
-/* ───────── Spielkopf und Stand (bleibt beim Scrollen oben) ───────── */
-
-.game-top {
+.game-head {
   position: sticky;
   top: 0;
   z-index: 5;
-  margin: 0 -16px;
-  padding: 10px 16px 8px;
-  background: var(--bg);
-  border-bottom: 1px solid var(--line);
-}
-
-.game-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+  margin: 0 -16px;
+  padding: 10px 16px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
 }
 
 .head-actions {
@@ -332,45 +326,38 @@ h2:focus {
   flex-wrap: wrap;
 }
 
-.standing {
-  list-style: none;
-  margin: 8px 0 0;
-  padding: 0;
+/* ───────── Wurf-Leiste ───────── */
+
+.turn-bar {
+  margin-top: 12px;
+  margin-bottom: 12px;
+  padding: 12px 14px;
+}
+
+.turn-status {
+  font-weight: 700;
+}
+
+.roll {
   display: flex;
-  gap: 8px;
-  overflow-x: auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 4px;
 }
 
-.standing li {
-  flex: 0 0 auto;
-  min-width: 96px;
-  padding: 6px 10px;
-  border-radius: 12px;
-  background: var(--seat);
-  color: #ffffff;
-  display: grid;
-  gap: 0;
+.roll-text {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
-.standing li.is-current {
-  box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--ink);
-}
-
-.seat-turn {
-  font-size: 0.75rem;
-}
-
-/* ───────── Punktetabelle ───────── */
+/* ───────── Spielblock ───────── */
 
 .game-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
-  margin-top: 16px;
-}
-
-.game-main {
-  min-width: 0;
 }
 
 .table-wrap {
@@ -398,11 +385,12 @@ h2:focus {
 
 #scoreboard th,
 #scoreboard td {
-  padding: 8px 10px;
+  padding: 6px 8px;
   text-align: right;
   border-bottom: 1px solid var(--line);
   white-space: nowrap;
-  min-width: 80px;
+  min-width: 78px;
+  vertical-align: middle;
 }
 
 #scoreboard tbody th[scope="row"] {
@@ -419,7 +407,8 @@ h2:focus {
   color: #ffffff;
   background: var(--seat);
   font-weight: 700;
-  text-align: right;
+  padding-top: 10px;
+  padding-bottom: 10px;
 }
 
 #scoreboard thead th.row-head {
@@ -455,6 +444,54 @@ h2:focus {
   color: var(--muted);
 }
 
+#scoreboard td.is-filled {
+  font-weight: 700;
+}
+
+#scoreboard .field-name {
+  display: block;
+}
+
+/* Mögliche Punkte des Wurfs: nur auf breiten Bildschirmen in der ersten Spalte. */
+#scoreboard .preview {
+  display: none;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+#scoreboard .preview.is-locked {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+/* Freies Feld des Spielers am Zug: antippbar. */
+#scoreboard .cell-btn {
+  appearance: none;
+  display: block;
+  width: 100%;
+  min-width: 64px;
+  min-height: 44px;
+  border: 2px dashed var(--accent);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#scoreboard .cell-btn:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+#scoreboard .cell-btn.is-locked {
+  border-style: dotted;
+  opacity: 0.6;
+}
+
 #scoreboard .row-sum th,
 #scoreboard .row-sum td {
   font-weight: 700;
@@ -476,95 +513,11 @@ h2:focus {
   background: var(--surface);
 }
 
-/* ───────── Aktionsbereich ───────── */
-
-.dice {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 8px;
-}
-
-.die {
-  width: 100%;
-  min-height: 48px;
-  padding: 6px 4px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface);
-  color: var(--ink);
-  font: inherit;
-  font-size: 1.15rem;
-  font-weight: 700;
-  text-align: center;
-}
-
-.categories {
-  display: grid;
-  gap: 6px;
-}
-
-.cat {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: 2px 10px;
-  min-height: 52px;
-  padding: 10px 12px;
-  border: 2px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface-2);
-  cursor: pointer;
-}
-
-.cat:has(input:checked) {
-  border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
-}
-
-.cat:has(input:focus-visible) {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
-}
-
-.cat input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.cat-name {
-  font-weight: 600;
-}
-
-.cat-pts {
-  justify-self: end;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.cat-note {
-  grid-column: 1 / -1;
-  font-size: 0.85rem;
-  color: var(--muted);
-}
-
-.cat.is-locked {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.summary {
-  margin: 12px 0;
-  font-weight: 600;
-  min-height: 1.5em;
-}
-
-#submit-btn {
-  margin-top: 4px;
-}
-
 /* ───────── Endstand ───────── */
+
+.final {
+  margin-top: 12px;
+}
 
 .final .winner {
   font-weight: 700;
@@ -655,26 +608,170 @@ h2:focus {
   color: var(--muted);
 }
 
-/* ───────── Dialog und Meldung ───────── */
+/* ───────── Eintrag-Dialog: Punkte oben, Würfel-Matrix darunter ───────── */
 
-dialog {
-  width: min(92vw, 440px);
-  padding: 20px;
+#entry-dialog {
+  width: min(calc(100vw - 16px), 460px);
+  max-height: calc(100dvh - 16px);
+  margin: auto;
+  padding: 14px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
   color: var(--ink);
 }
 
+#entry-title {
+  font-size: 1.25rem;
+}
+
+.points-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.points-row label {
+  font-weight: 700;
+}
+
+.points-input {
+  width: 8ch;
+  min-height: 56px;
+  padding: 6px 12px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.8rem;
+  font-weight: 800;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.points-input:focus-visible {
+  border-color: var(--focus);
+}
+
+.entry-hint {
+  min-height: 1.4em;
+  margin-top: 6px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.entry-hint.is-error {
+  color: var(--error);
+}
+
+.bonus-row {
+  margin: 6px 0 4px;
+}
+
+.bonus-row label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 700;
+}
+
+.bonus-row input {
+  width: 22px;
+  height: 22px;
+}
+
+.matrix-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.matrix-title {
+  font-weight: 700;
+}
+
+.matrix {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 12px;
+}
+
+.die-row {
+  display: grid;
+  grid-template-columns: 2rem repeat(6, minmax(0, 1fr));
+  column-gap: 4px;
+  align-items: center;
+}
+
+.die-label {
+  font-weight: 700;
+  color: var(--muted);
+  text-align: center;
+}
+
+.face label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-2);
+  font-size: 1.2rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.face input:checked + label {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.face input:focus-visible + label {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.entry-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  flex-wrap: wrap;
+}
+
+/* ───────── Bestätigung und Meldung ───────── */
+
+dialog {
+  color: var(--ink);
+}
+
+#confirm-dialog {
+  width: min(92vw, 440px);
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
 dialog::backdrop {
   background: rgb(0 0 0 / 0.45);
 }
 
-dialog h2 {
+#confirm-dialog h2 {
   margin-bottom: 8px;
 }
 
-dialog menu {
+#confirm-dialog menu {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
@@ -703,13 +800,7 @@ dialog menu {
   display: none;
 }
 
-/* ───────── Breite Bildschirme: Verlauf neben dem Stand ───────── */
-
-@media (min-width: 600px) {
-  .categories {
-    grid-template-columns: 1fr 1fr;
-  }
-}
+/* ───────── Breite Bildschirme ───────── */
 
 @media (min-width: 960px) {
   .game-layout {
@@ -719,9 +810,14 @@ dialog menu {
 
   .steps-wrap {
     position: sticky;
-    top: 130px;
-    max-height: calc(100dvh - 150px);
+    top: 16px;
+    max-height: calc(100dvh - 32px);
     overflow: auto;
+  }
+
+  /* Mögliche Punkte des Wurfs unter dem Feldnamen, in der ersten Spalte. */
+  #scoreboard .preview {
+    display: block;
   }
 }
 

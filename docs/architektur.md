@@ -9,7 +9,7 @@ Die App ist eine Webseite ohne Build-Schritt. Sie besteht aus HTML, CSS und ES-M
 | Logik | `js/game.js` | Ereignisse, Punkte, Bonus, Joker-Regel, Rangliste, Rechenschritte. Keine Abhängigkeit zum DOM |
 | Oberfläche | `js/app.js` | Zeichnet den Zustand, nimmt Eingaben entgegen, ruft die Logik auf, speichert |
 | Darstellung | `css/style.css` | Layout, Farben, Responsive-Regeln, Dark Mode |
-| Struktur | `index.html` | Startseite, Spielansicht, Endstand, Bestätigungsdialog |
+| Struktur | `index.html` | Startseite, Spielblock, Eintrag-Dialog, Bestätigungsdialog |
 | Offline | `sw.js`, `manifest.webmanifest` | Service Worker und Installation |
 
 ## Ereignisse
@@ -20,9 +20,10 @@ Ein Spiel hat die Form `{ players, events }`. Jeder Eintrag in `events` ist ein 
 | --- | --- |
 | `player` | Index des Spielers in `players` |
 | `category` | Schlüssel des Feldes, zum Beispiel `fullHouse` |
-| `dice` | Die fünf gewählten Augenzahlen |
+| `dice` | Die fünf gewählten Augenzahlen, oder `null` bei reiner Direkteingabe |
 | `points` | Punkte des Feldes, bei der Eingabe berechnet |
-| `bonus` | 0 oder 100 (Kniffel-Bonus im Joker-Fall) |
+| `bonus` | 0 oder 100 (Kniffel-Bonus: im Joker-Fall durch die Würfel, sonst per Schalter) |
+| `manual` | `true`, wenn die Punkte nicht aus den Würfeln berechnet wurden (Direkteingabe oder Abweichung) |
 
 Wer am Zug ist, ergibt sich aus der Anzahl der Einträge: `Eintragszahl mod Spielerzahl`. Das Spiel ist nach `13 × Spielerzahl` Einträgen beendet.
 
@@ -31,7 +32,7 @@ Wer am Zug ist, ergibt sich aus der Anzahl der Einträge: `Eintragszahl mod Spie
 ## Ablauf einer Aktion
 
 1. Die Oberfläche fragt mit `scoreOptions` die Punkte und erlaubten Felder ab. Das passiert schon bei der Würfelwahl.
-2. `scoreTurn` prüft Würfel, Feld und Joker-Regel. Es gibt ein neues Spielobjekt zurück. Ungültige Eingaben werfen einen `RangeError` mit deutscher Meldung.
+2. `scoreEntry` prüft Feld, Würfel, Joker-Regel, Höchstwert und Bonus. Es gibt ein neues Spielobjekt zurück. Ungültige Eingaben werfen einen `RangeError` mit deutscher Meldung.
 3. `app.js` speichert das Spiel und zeichnet die Oberfläche neu. Fehler erscheinen als kurzer Hinweis.
 
 ## Speicher
@@ -46,7 +47,7 @@ Wer am Zug ist, ergibt sich aus der Anzahl der Einträge: `Eintragszahl mod Spie
 
 ## Service Worker
 
-`sw.js` liefert zuerst aus dem Netz und fällt auf den Cache zurück. Der Cache heißt `kniffel-zaehler-v1`. Bei Änderungen an den App-Dateien genügt Netz zuerst. Den Cache-Namen erhöht man, wenn sich die Dateiliste oder das Verhalten grundlegend ändert.
+`sw.js` liefert zuerst aus dem Netz und fällt auf den Cache zurück. Der Cache heißt `kniffel-zaehler-v2`. Bei Änderungen an den App-Dateien genügt Netz zuerst. Den Cache-Namen erhöht man, wenn sich die Dateiliste oder das Verhalten grundlegend ändert.
 
 ## Tests
 

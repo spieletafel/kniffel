@@ -123,7 +123,7 @@ test('Oberer Bonus: ab 63 Punkten gibt es 35 Extrapunkte', () => {
 });
 
 test('Kniffel-Bonus und Joker: zweiter Kniffel mit freiem Oberfeld muss dort stehen', () => {
-  let game = playAll(createGame(names(1)), [[[3, 3, 3, 3, 3], 'yahtzee']]);
+  let game = playAll(createGame(names(1), { bonusRule: 'hundert' }), [[[3, 3, 3, 3, 3], 'yahtzee']]);
   assert.equal(analyze(game).players[0].cells.get('yahtzee'), 50);
 
   // Oberes Dreier-Feld ist noch frei: nur dort erlaubt.
@@ -137,7 +137,7 @@ test('Kniffel-Bonus und Joker: zweiter Kniffel mit freiem Oberfeld muss dort ste
 });
 
 test('Joker: ist das Oberfeld belegt, gelten die Unterfelder mit Joker-Werten', () => {
-  let game = playAll(createGame(names(1)), [
+  let game = playAll(createGame(names(1), { bonusRule: 'hundert' }), [
     [[3, 3, 3, 3, 3], 'yahtzee'],
     [[1, 1, 1, 2, 3], 'ones'],
     [[3, 3, 3, 3, 3], 'threes'],
@@ -227,13 +227,13 @@ test('Rechenschritte: neueste zuerst, Veränderungen ergeben den Stand', () => {
 });
 
 test('Rechenschritte nennen Kniffel-Bonus und oberen Bonus beim Zug, der ihn auslöst', () => {
-  const game = playAll(createGame(names(1)), [...UPPER_SERIES, [[3, 3, 3, 3, 3], 'yahtzee']]);
+  const game = playAll(createGame(names(1), { bonusRule: 'hundert' }), [...UPPER_SERIES, [[3, 3, 3, 3, 3], 'yahtzee']]);
   const steps = calculationSteps(game);
   // Neueste zuerst: Index 0 ist der Kniffel, Index 1 der Sechser mit dem oberen Bonus.
   assert.equal(steps[1].title.endsWith('Sechser'), true);
   assert.match(steps[1].calc, /Oberer Bonus \+35/);
   assert.doesNotMatch(steps[0].calc, /Oberer Bonus/);
-  const kniffel = playAll(createGame(names(1)), [[[3, 3, 3, 3, 3], 'yahtzee'], [[3, 3, 3, 3, 3], 'threes']]);
+  const kniffel = playAll(createGame(names(1), { bonusRule: 'hundert' }), [[[3, 3, 3, 3, 3], 'yahtzee'], [[3, 3, 3, 3, 3], 'threes']]);
   assert.match(calculationSteps(kniffel)[0].calc, /Kniffel-Bonus \+100/);
 });
 
@@ -306,7 +306,7 @@ test('Mit Würfeln steht der berechnete Wert oder Streichen (0), andere Werte we
 });
 
 test('Streichen mit Würfeln: 0 Punkte, Joker-Sperre und Kniffel-Bonus gelten weiter', () => {
-  const game = playAll(createGame(names(1)), [[[5, 5, 5, 5, 5], 'yahtzee']]);
+  const game = playAll(createGame(names(1), { bonusRule: 'hundert' }), [[[5, 5, 5, 5, 5], 'yahtzee']]);
   const kniffel = [5, 5, 5, 5, 5];
   assert.throws(() => scoreEntry(game, { category: 'chance', dice: kniffel, points: 0 }), /gesperrt/);
   const struck = scoreEntry(game, { category: 'fives', dice: kniffel, points: 0 });
@@ -367,7 +367,7 @@ test('Mögliche Werte je Feld', () => {
 });
 
 test('Kniffel-Bonus per Schalter nur, wenn das Kniffel-Feld 50 Punkte hat', () => {
-  const game = createGame(names(1));
+  const game = createGame(names(1), { bonusRule: 'hundert' });
   assert.throws(() => scoreEntry(game, { category: 'chance', points: 10, bonus: true }), /Kniffel-Feld 50/);
   const withYahtzee = playAll(game, [[[3, 3, 3, 3, 3], 'yahtzee']]);
   const bonus = scoreEntry(withYahtzee, { category: 'chance', points: 10, bonus: true });
@@ -376,7 +376,7 @@ test('Kniffel-Bonus per Schalter nur, wenn das Kniffel-Feld 50 Punkte hat', () =
 });
 
 test('Joker-Regel gilt auch bei Eingabe mit Würfeln', () => {
-  const game = playAll(createGame(names(1)), [
+  const game = playAll(createGame(names(1), { bonusRule: 'hundert' }), [
     [[3, 3, 3, 3, 3], 'yahtzee'],
     [[1, 1, 1, 2, 3], 'ones'],
   ]);
@@ -411,4 +411,38 @@ test('Ältere Einträge ohne Feld manual werden weiter gelesen', () => {
     events: [{ player: 0, category: 'ones', dice: [1, 1, 1, 2, 3], points: 3, bonus: 0 }],
   });
   assert.equal(restoreGame(legacy).events[0].points, 3);
+});
+
+/* ───────── Bonus-Regel: Anleitung (50) oder Variante (100) ───────── */
+
+test('Anleitung: 50 Zusatzpunkte, solange das Zahlenfeld frei ist, danach Joker ohne Bonus', () => {
+  const fuenf = [5, 5, 5, 5, 5];
+  let game = playAll(createGame(names(1)), [[fuenf, 'yahtzee']]);
+  assert.equal(scoreOptions(game, fuenf).bonus, 50);
+  game = play(game, fuenf, 'fives');
+  assert.equal(analyze(game).players[0].total, 50 + 25 + 50);
+  assert.equal(scoreOptions(game, fuenf).bonus, 0);
+  game = play(game, fuenf, 'largeStraight');
+  assert.equal(analyze(game).players[0].total, 50 + 25 + 50 + 40);
+  assert.deepEqual(restoreGame(serialize(game)), game);
+});
+
+test('Anleitung: Bonus per Schalter nur mit vollem Kniffel im Zahlenfeld', () => {
+  const game = playAll(createGame(names(1)), [[[5, 5, 5, 5, 5], 'yahtzee']]);
+  assert.throws(() => scoreEntry(game, { category: 'chance', points: 10, bonus: true }), /passenden Zahlenfeld/);
+  assert.throws(() => scoreEntry(game, { category: 'fives', points: 20, bonus: true }), /passenden Zahlenfeld/);
+  assert.equal(scoreEntry(game, { category: 'fives', points: 25, bonus: true }).events[1].bonus, 50);
+});
+
+test('Alte Spielstände ohne Bonus-Regel behalten die 100 Punkte', () => {
+  const alt = JSON.stringify({
+    players: ['A'],
+    events: [
+      { player: 0, category: 'yahtzee', dice: [3, 3, 3, 3, 3], points: 50, bonus: 0, manual: false },
+      { player: 0, category: 'threes', dice: [3, 3, 3, 3, 3], points: 15, bonus: 100, manual: false },
+    ],
+  });
+  const game = restoreGame(alt);
+  assert.equal(analyze(game).players[0].total, 165);
+  assert.equal(rematch(game).bonusRule, 'hundert');
 });

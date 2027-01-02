@@ -32,24 +32,29 @@ Die Summe der Oberen Felder (Einser bis Sechser) ergibt bei **63 Punkten oder me
 
 ## Kniffel-Bonus und Joker-Regel
 
-Ein weiterer Kniffel bringt **100 Punkte** Bonus, aber nur, wenn das Feld Kniffel bereits **50 Punkte** hat. Hat es 0 Punkte, weil es gestrichen wurde, gibt es keinen Bonus und auch keine Joker-Regel.
+**Quelle:** Spielanleitung von Schmidt Spiele, Abschnitt „Zweiter, dritter usw. Kniffel“ ([Reise-Kniffel, Art. 49091](https://www.schmidtspiele.de/files/Produkte/4/49091%20-%20Reise-Kniffel/49091_Reise-Kniffel_DE.pdf)).
 
-Bei einem Bonus-Kniffel gilt die Joker-Regel in dieser Reihenfolge:
+Die Höhe des Bonus ist beim Start wählbar und wird mit dem Spiel gespeichert:
 
-1. Ist das **passende Oberfeld** frei (zum Beispiel Vierer bei vier Vieren), muss der Zug dort stehen. Er ergibt die Augen des Oberfeldes, also 20.
+- **50 (Anleitung, Standard):** Ist das passende Zahlenfeld noch frei, gibt es 50 Zusatzpunkte und der Wurf steht im Zahlenfeld. Ist es belegt, zählt der Wurf als Joker im unteren Teil, ohne Bonus.
+- **100 (Variante):** Jeder weitere Kniffel bringt 100 Punkte, auch als Joker. Das entspricht den Yahtzee-Regeln. Spiele aus älteren Versionen der App laufen mit dieser Variante weiter.
+
+Beides gilt nur, wenn das Feld Kniffel bereits **50 Punkte** hat. Hat es 0 Punkte, weil es gestrichen wurde, gibt es keinen Bonus und auch keine Joker-Regel. Die Anleitung spricht nur von einem „Eintrag“ im Kniffelfeld und lässt diesen Fall offen.
+
+Bei einem weiteren Kniffel gilt die Joker-Regel in dieser Reihenfolge:
+
+1. Ist das **passende Oberfeld** frei (zum Beispiel Vierer bei fünf Vieren), muss der Zug dort stehen. Er ergibt die Augen des Oberfeldes, also 20.
 2. Ist es belegt, darf der Zug in **jedem freien Unterfeld** stehen. Dabei gelten die Joker-Werte: Full House 25, Kleine Straße 30, Große Straße 40. Dreierpasch, Viererpasch und Chance zählen die Augensumme (bei fünf gleichen Würfeln ist das immer ein Treffer).
 3. Sind auch die Unterfelder belegt, muss der Zug in einem freien Oberfeld mit **0 Punkten** stehen.
 
-Der Bonus von 100 kommt in jedem Fall dazu, egal in welches Feld der Kniffel geht.
-
-**Offener Punkt:** Diese Joker-Regel ist die verbreitete Standardvariante. Einzelne Ausgaben und Hausregeln weichen davon ab, zum Beispiel bei der Frage, ob Joker-Werte auch im Oberen Teil gelten. Die App folgt der Standardvariante. Abweichende Hausregeln lassen sich nur durch Anpassung von `js/game.js` abbilden.
+Diese Reihenfolge gilt bei beiden Bonus-Varianten.
 
 ## Eintragen: Würfel oder Direkteingabe
 
 - **Mit Würfeln:** Die fünf Augen werden in der Matrix gewählt. Die App berechnet die Punkte und wendet die Joker-Regel an. Eingetragen wird der berechnete Wert oder **Streichen** (0 Punkte).
 - **Direkteingabe ohne Würfel:** Die Punkte lassen sich oben im Dialog per Zahlenblock eintippen, zum Beispiel wenn die Würfel schon weg sind oder bei einer Hausregel.
 - **Nur mögliche Werte:** Eingetragen werden kann nur, was das Feld mit irgendeinem Wurf erreichen kann. Dreier ist also 0, 3, 6, 9, 12 oder 15, Full House 0 oder 25, Kniffel 0 oder 50. Andere Werte weist der Dialog mit einem Hinweis und der Liste der möglichen Werte ab. Gestrichen wird mit 0, das ist für jedes Feld erlaubt, auch für Chance.
-- **Ohne Würfel** gilt keine Joker-Regel. Den Kniffel-Bonus setzt man dann mit dem Schalter „Kniffel-Bonus +100“. Er erscheint nur, wenn das Kniffel-Feld 50 Punkte hat.
+- **Ohne Würfel** gilt keine Joker-Regel. Den Kniffel-Bonus setzt man dann mit dem Schalter „Kniffel-Bonus“. Er erscheint nur, wenn das Kniffel-Feld 50 Punkte hat, und nach der Anleitung nur bei den Zahlenfeldern.
 
 ## Gleichstand
 

@@ -262,6 +262,8 @@ h2:focus {
   gap: 6px;
 }
 
+.segmented.two { grid-template-columns: repeat(2, 1fr); }
+
 .segmented label {
   display: flex;
   align-items: center;

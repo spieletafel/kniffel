@@ -11,7 +11,7 @@ Live-Version: <https://spieletafel.github.io/kniffel/> (siehe [Veröffentlichung
 - **Der Spielblock ist die einzige Ansicht.** Ein Tipp auf ein freies Feld des Spielers am Zug öffnet den Eintrag-Dialog
 - **Eintrag-Dialog:** oben das Punktefeld für die Direkteingabe per Zahlenblock, darunter eine Matrix mit 5 Würfeln × 6 Augen. Aus den Würfeln berechnet die App die Punkte. „Streichen“ trägt 0 Punkte ein, auch bei ungültigem Wurf
 - **Mögliche Punkte des Wurfs:** Auf breiten Bildschirmen zeigt die erste Spalte unter jedem Feldnamen die Punkte des aktuellen Wurfs
-- **Oberer Bonus** (63 Punkte oder mehr: +35) und **Kniffel-Bonus** (+100) mit der Joker-Regel. Bei Direkteingabe ohne Würfel per Schalter
+- **Oberer Bonus** (63 Punkte oder mehr: +35) und **Kniffel-Bonus** (+50 nach der Anleitung, wahlweise +100) mit der Joker-Regel. Bei Direkteingabe ohne Würfel per Schalter
 - **Rechenschritte** (einklappbar): Jeder Zug mit Rechenweg, Veränderung und Zwischenstand
 - **Rückgängig:** die letzte Aktion lässt sich zurücknehmen
 - **Endstand** mit Rangliste, Aufschlüsselung je Spieler und Rückspiel
@@ -32,7 +32,8 @@ Die vollständige Umsetzung, die Joker-Regel und die offenen Punkte stehen in [d
 | Kleine Straße / Große Straße | 30 / 40 |
 | Kniffel | 50 |
 | Oberer Bonus (ab 63 Punkten) | 35 |
-| Kniffel-Bonus (weiterer Kniffel, Feld schon 50) | 100 |
+| Kniffel-Bonus (weiterer Kniffel, Feld schon 50, Zahlenfeld noch frei) | 50 |
+| Variante: Bonus für jeden weiteren Kniffel | 100 |
 
 ## Starten
 

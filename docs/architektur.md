@@ -22,7 +22,7 @@ Ein Spiel hat die Form `{ players, events }`. Jeder Eintrag in `events` ist ein 
 | `category` | Schlüssel des Feldes, zum Beispiel `fullHouse` |
 | `dice` | Die fünf gewählten Augenzahlen, oder `null` bei reiner Direkteingabe |
 | `points` | Punkte des Feldes, bei der Eingabe berechnet |
-| `bonus` | 0 oder 100 (Kniffel-Bonus: im Joker-Fall durch die Würfel, sonst per Schalter) |
+| `bonus` | 0, 50 oder 100 je nach `bonusRule` des Spiels (Kniffel-Bonus: im Joker-Fall durch die Würfel, sonst per Schalter) |
 | `manual` | `true`, wenn die Punkte nicht aus den Würfeln berechnet wurden (Direkteingabe oder Abweichung) |
 
 Wer am Zug ist, ergibt sich aus der Anzahl der Einträge: `Eintragszahl mod Spielerzahl`. Das Spiel ist nach `13 × Spielerzahl` Einträgen beendet.
@@ -47,7 +47,7 @@ Wer am Zug ist, ergibt sich aus der Anzahl der Einträge: `Eintragszahl mod Spie
 
 ## Service Worker
 
-`sw.js` liefert zuerst aus dem Netz und fällt auf den Cache zurück. Der Cache heißt `kniffel-zaehler-v2`. Bei Änderungen an den App-Dateien genügt Netz zuerst. Den Cache-Namen erhöht man, wenn sich die Dateiliste oder das Verhalten grundlegend ändert.
+`sw.js` liefert zuerst aus dem Netz und fällt auf den Cache zurück. Die Konstante `CACHE` bestimmt den Namen des Caches. Beim Aktivieren werden nur die eigenen alten Caches gelöscht (`PREFIX`), denn alle Apps der Spieletafel teilen sich auf derselben Adresse einen Cache-Speicher. Bei Änderungen an den App-Dateien genügt Netz zuerst. Den Cache-Namen erhöht man, wenn sich die Dateiliste oder das Verhalten grundlegend ändert.
 
 ## Tests
 

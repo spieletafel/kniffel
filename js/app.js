@@ -13,7 +13,7 @@ import {
   UPPER_BONUS,
   UPPER_BONUS_FROM,
   YAHTZEE,
-  YAHTZEE_BONUS,
+  bonusValueOf,
   allowedCategories,
   analyze,
   calculationSteps,
@@ -80,6 +80,7 @@ const els = {
   entryHint: $('#entry-hint'),
   bonusRow: $('#bonus-row'),
   bonusCheckLabel: $('#bonus-check-label'),
+  bonusCheckText: $('#bonus-check-text'),
   entryBonus: $('#entry-bonus'),
   bonusAuto: $('#bonus-auto'),
   diceMatrix: $('#dice-matrix'),
@@ -214,10 +215,10 @@ function syncNameFields() {
 
 /* ───────── Startseite ───────── */
 
-function startGame(names) {
+function startGame(names, bonusRule) {
   let next;
   try {
-    next = createGame(names);
+    next = createGame(names, { bonusRule });
   } catch (error) {
     showError(error);
     return;
@@ -247,7 +248,7 @@ function bindStart() {
     event.preventDefault();
     const count = Number(els.setup.elements.namedItem('count').value);
     const names = els.names.slice(0, count).map((field) => field.querySelector('input').value);
-    startGame(names);
+    startGame(names, els.setup.elements.namedItem('bonus').value);
   });
   els.resumeBtn.addEventListener('click', showGame);
 }
@@ -523,11 +524,18 @@ function refreshEntry() {
   }
 
   const yahtzeeFilled50 = state.players[state.current].cells.get('yahtzee') === YAHTZEE;
-  els.bonusRow.hidden = !(info.joker || yahtzeeFilled50);
-  els.bonusCheckLabel.hidden = info.joker || !yahtzeeFilled50;
+  // Nach der Anleitung steht ein Kniffel mit Bonus immer im Zahlenfeld.
+  const bonusPossible = yahtzeeFilled50 && (game.bonusRule !== 'anleitung' || option.group === 'upper');
+  els.bonusCheckLabel.hidden = info.joker || !bonusPossible;
+  els.bonusCheckText.textContent = `Kniffel-Bonus +${bonusValueOf(game)}`;
   els.bonusAuto.hidden = !info.joker;
-  els.bonusAuto.textContent = info.joker ? `Kniffel-Bonus +${YAHTZEE_BONUS} durch die Würfel.` : '';
-  if (info.joker || !yahtzeeFilled50) els.entryBonus.checked = false;
+  els.bonusAuto.textContent = !info.joker
+    ? ''
+    : info.bonus > 0
+      ? `Kniffel-Bonus +${info.bonus} durch die Würfel.`
+      : 'Kniffel als Joker, ohne Bonus: Das Zahlenfeld ist schon belegt.';
+  els.bonusRow.hidden = els.bonusCheckLabel.hidden && els.bonusAuto.hidden;
+  if (els.bonusCheckLabel.hidden) els.entryBonus.checked = false;
 
   els.entryOk.disabled = !(problem === null && /^\d{1,2}$/.test(text));
   els.entryStrike.disabled = locked;

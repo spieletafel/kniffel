@@ -12,7 +12,18 @@ export const MAX_PLAYERS = 6;
 export const NAME_MAX = 20;
 export const UPPER_BONUS_FROM = 63;
 export const UPPER_BONUS = 35;
-export const YAHTZEE_BONUS = 100;
+
+/* Bonus für jeden weiteren Kniffel.
+ * „anleitung“: 50 Punkte, nur wenn das passende Zahlenfeld noch frei ist (Spielanleitung von Schmidt Spiele).
+ * „hundert“: 100 Punkte für jeden weiteren Kniffel (verbreitete Variante nach den Yahtzee-Regeln). */
+export const BONUS_RULES = Object.freeze({ anleitung: 50, hundert: 100 });
+export const DEFAULT_BONUS_RULE = 'anleitung';
+/* Spiele ohne Angabe stammen aus der Zeit vor der Auswahl. Dort galten immer 100 Punkte. */
+const LEGACY_BONUS_RULE = 'hundert';
+
+export function bonusValueOf(game) {
+  return BONUS_RULES[game.bonusRule ?? LEGACY_BONUS_RULE];
+}
 
 export const FULL_HOUSE = 25;
 export const SMALL_STRAIGHT = 30;
@@ -63,20 +74,21 @@ export function cleanName(raw, index) {
   return text || `Spieler ${index + 1}`;
 }
 
-export function createGame(names) {
+export function createGame(names, { bonusRule = DEFAULT_BONUS_RULE } = {}) {
   if (!Array.isArray(names) || names.length < MIN_PLAYERS || names.length > MAX_PLAYERS) {
     throw new RangeError(`Es sind ${MIN_PLAYERS} bis ${MAX_PLAYERS} Spieler möglich.`);
   }
-  return { players: names.map((name, index) => cleanName(name, index)), events: [] };
+  if (!Object.hasOwn(BONUS_RULES, bonusRule)) throw new RangeError('Diese Bonus-Regel gibt es nicht.');
+  return { players: names.map((name, index) => cleanName(name, index)), bonusRule, events: [] };
 }
 
 /* Rückspiel: dieselben Spieler, neues leeres Spiel. */
 export function rematch(game) {
-  return createGame(game.players);
+  return createGame(game.players, { bonusRule: game.bonusRule });
 }
 
 export function serialize(game) {
-  return JSON.stringify({ players: game.players, events: game.events });
+  return JSON.stringify({ players: game.players, bonusRule: game.bonusRule, events: game.events });
 }
 
 /* Liest gespeicherten Text. Beschädigte oder unpassende Daten ergeben null. Dazu werden alle
@@ -86,7 +98,7 @@ export function restoreGame(text) {
   try {
     const data = JSON.parse(text);
     if (!data || !Array.isArray(data.players) || !Array.isArray(data.events)) return null;
-    let game = createGame(data.players.map(String));
+    let game = createGame(data.players.map(String), { bonusRule: data.bonusRule ?? LEGACY_BONUS_RULE });
     for (const event of data.events) {
       if (!event || event.player !== analyze(game).current) return null;
       const manual = event.manual === true;
@@ -267,6 +279,12 @@ function isJokerRoll(cells, dice) {
   return isKniffel(dice) && cells.get('yahtzee') === YAHTZEE;
 }
 
+/* Bonus für einen Joker-Wurf. Nach der Anleitung gibt es ihn nur, solange das Zahlenfeld frei ist. */
+function jokerBonus(game, cells, dice) {
+  const faceKey = CATEGORIES[dice[0] - 1].key;
+  return game.bonusRule === 'anleitung' && cells.has(faceKey) ? 0 : bonusValueOf(game);
+}
+
 /* Erlaubte Felder für den aktuellen Zug. Ohne Würfel sind alle offenen Felder erlaubt. */
 export function allowedCategories(game, dice = null) {
   const state = analyze(game);
@@ -297,7 +315,7 @@ export function scoreOptions(game, dice = null) {
   return {
     player: state.current,
     joker,
-    bonus: joker ? YAHTZEE_BONUS : 0,
+    bonus: joker ? jokerBonus(game, cells, roll) : 0,
     options: CATEGORIES.map((category) => ({
       key: category.key,
       label: category.label,
@@ -332,7 +350,7 @@ export function scoreEntry(game, { category, dice = null, points, bonus = false 
   if (!allowed.includes(category)) {
     const names = allowed.map(categoryLabel).join(', ');
     throw new RangeError(
-      `Durch den Kniffel-Bonus ist „${categoryLabel(category)}“ gesperrt. Erlaubt sind: ${names}.`,
+      `Durch die Joker-Regel ist „${categoryLabel(category)}“ gesperrt. Erlaubt sind: ${names}.`,
     );
   }
 
@@ -359,15 +377,20 @@ export function scoreEntry(game, { category, dice = null, points, bonus = false 
 
   let bonusValue = 0;
   if (joker) {
-    bonusValue = YAHTZEE_BONUS;
+    bonusValue = jokerBonus(game, player.cells, roll);
   } else if (bonus) {
     if (player.cells.get('yahtzee') !== YAHTZEE) {
-      throw new RangeError('Der Kniffel-Bonus gibt es nur, wenn das Kniffel-Feld 50 Punkte hat.');
+      throw new RangeError('Den Kniffel-Bonus gibt es nur, wenn das Kniffel-Feld 50 Punkte hat.');
     }
-    bonusValue = YAHTZEE_BONUS;
+    const { face } = BY_KEY.get(category);
+    if (game.bonusRule === 'anleitung' && value !== 5 * face) {
+      throw new RangeError('Den Kniffel-Bonus gibt es nur, wenn der Kniffel im passenden Zahlenfeld steht.');
+    }
+    bonusValue = bonusValueOf(game);
   }
 
   return {
+    ...game,
     players: [...game.players],
     events: [
       ...game.events,
@@ -383,7 +406,7 @@ export function scoreTurn(game, { dice, category } = {}) {
 
 export function undoLast(game) {
   if (game.events.length === 0) throw new RangeError('Es gibt noch nichts zurückzunehmen.');
-  return { players: [...game.players], events: game.events.slice(0, -1) };
+  return { ...game, players: [...game.players], events: game.events.slice(0, -1) };
 }
 
 /* ───────── Ergebnis und Rechenschritte ───────── */
@@ -434,10 +457,10 @@ function explain(event) {
 export function calculationSteps(game) {
   const count = game.players.length;
   const steps = [];
-  let before = analyze({ players: game.players, events: [] });
+  let before = analyze({ ...game, events: [] });
 
   game.events.forEach((event, index) => {
-    const after = analyze({ players: game.players, events: game.events.slice(0, index + 1) });
+    const after = analyze({ ...game, events: game.events.slice(0, index + 1) });
     const round = Math.floor(index / count) + 1;
     const from = before.players[event.player];
     const to = after.players[event.player];

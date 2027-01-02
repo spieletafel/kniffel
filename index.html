@@ -11,6 +11,15 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Kniffel">
+  <link rel="canonical" href="https://spieletafel.github.io/kniffel/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Spieletafel">
+  <meta property="og:locale" content="de_DE">
+  <meta property="og:title" content="Kniffel-Zähler (inoffiziell)">
+  <meta property="og:description" content="Punkte zählen für Kniffel nach der Spielanleitung, für 1 bis 6 Spieler.">
+  <meta property="og:url" content="https://spieletafel.github.io/kniffel/">
+  <meta property="og:image" content="https://spieletafel.github.io/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -81,7 +90,16 @@
           </div>
         </fieldset>
 
-        <p class="rule-note">Regeln: Oberer Bonus ab 63 Punkten (+35). Kniffel-Bonus (+100) mit Joker-Regel.</p>
+        <fieldset class="field">
+          <legend>Bonus für weitere Kniffel</legend>
+          <div class="segmented two">
+            <input type="radio" name="bonus" id="bonus-50" value="anleitung" class="sr-only" checked><label for="bonus-50">50 (Anleitung)</label>
+            <input type="radio" name="bonus" id="bonus-100" value="hundert" class="sr-only"><label for="bonus-100">100 (Variante)</label>
+          </div>
+          <p class="hint">Mit 50 gibt es den Bonus, solange das passende Zahlenfeld frei ist. Danach zählt der Kniffel als Joker. Mit 100 gibt es ihn für jeden weiteren Kniffel.</p>
+        </fieldset>
+
+        <p class="rule-note">Oberer Bonus: +35 ab 63 Punkten.</p>
         <button type="submit" class="btn primary big">Spiel starten</button>
       </form>
       <nav class="more-apps" aria-labelledby="more-apps-title">
@@ -89,14 +107,15 @@
         <ul>
           <li><a href="../">Übersicht aller Zähler</a></li>
           <li><a href="../spielblock-allgemein/">Punkte-Zähler</a></li>
-          <li><a href="../triominos/">Triominos</a></li>
           <li><a href="../dart/">Darts</a></li>
-          <li><a href="../wizard/">Wizard</a></li>
+          <li><a href="../doppelkopf/">Doppelkopf</a></li>
           <li><a href="../skat/">Skat</a></li>
+          <li><a href="../triominos/">Triominos</a></li>
+          <li><a href="../wizard/">Wizard</a></li>
         </ul>
       </nav>
       <p class="more-apps-note">Inoffizielles Hilfsmittel. Spielnamen und Marken gehören den jeweiligen Rechteinhabern.</p>
-      <p class="more-apps-note">Datenschutz: Keine personenbezogenen Daten, Spielstände bleiben im Browser. Der Hosting-Dienst GitHub protokolliert beim Aufruf technische Zugriffsdaten, siehe <a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement">Datenschutzerklärung von GitHub</a>. · <a href="https://github.com/spieletafel/kniffel/issues">Fehler melden</a></p>
+      <p class="more-apps-note">Datenschutz: kein Konto, kein Tracking. Namen und Spielstände bleiben in deinem Browser. Beim Aufruf verarbeitet GitHub als Hosting-Dienst technische Zugriffsdaten wie die IP-Adresse, siehe <a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement">Datenschutzerklärung von GitHub</a>. · <a href="https://github.com/spieletafel/kniffel/issues">Fehler melden</a></p>
     </section>
 
     <!-- ───────── Spielblock ───────── -->
@@ -128,7 +147,7 @@
       </div>
 
       <div class="game-layout">
-        <div class="table-wrap">
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Punktetabelle">
           <table id="scoreboard"></table>
         </div>
 
@@ -155,7 +174,7 @@
 
       <div id="bonus-row" class="bonus-row" hidden>
         <label id="bonus-check-label" hidden>
-          <input id="entry-bonus" type="checkbox"> Kniffel-Bonus +100
+          <input id="entry-bonus" type="checkbox"> <span id="bonus-check-text">Kniffel-Bonus</span>
         </label>
         <p id="bonus-auto" hidden></p>
       </div>
